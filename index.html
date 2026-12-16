@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>PIN Management | Prime Investment Network</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--navy:#10243a;--navy2:#183653;--gold:#d6ad55;--bg:#f3f5f8;--ink:#182230;--muted:#667085;--line:#e4e8ef}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:white;padding:20px 16px 18px;border-bottom:4px solid var(--gold)}
+.brand{font-weight:800;letter-spacing:1px;font-size:23px}.sub{font-size:12px;color:#e9d7ad;margin-top:3px}.wrap{max-width:900px;margin:auto;padding:16px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #12263b0a}
+h2{font-size:18px;margin:0 0 12px;color:var(--navy)}h3{font-size:15px;margin:0 0 8px}
+input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #ccd4df;border-radius:9px;margin:5px 0;background:white}
+button{background:var(--navy);color:white;border:0;font-weight:700;cursor:pointer}button.secondary{background:#eef2f7;color:var(--navy);border:1px solid #d5dce6}button.danger{background:#9b2525}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#f8f6f0;border:1px solid #eee3c9;border-radius:10px;padding:12px}.stat b{display:block;font-size:20px;color:var(--navy)}.stat span{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.notice{background:#fff8e7;border:1px solid #f0d99d;padding:10px;border-radius:9px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{width:auto;padding:9px 12px}.pill{display:inline-block;background:#edf2f7;border-radius:20px;padding:3px 9px;font-size:12px}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr}.wrap{padding:10px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding:0"><div class="brand">PIN</div><div class="sub">PRIME INVESTMENT NETWORK · একসাথে বিনিয়োগ, একসাথে সমৃদ্ধি</div></div></header>
+<main class="wrap">
+<section id="login" class="card">
+<h2>লগইন</h2>
+<p class="muted">আপনার নিবন্ধিত Gmail ও Password দিয়ে প্রবেশ করুন।</p>
+<input id="email" type="email" placeholder="Gmail / Email" autocomplete="username">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button id="loginBtn">লগইন করুন</button>
+<div id="loginMsg" class="muted"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="row"><div><h2 id="welcome">ড্যাশবোর্ড</h2><div class="muted" id="roleText"></div></div><button id="logoutBtn" class="secondary" style="max-width:110px">লগআউট</button></div>
+<div id="adminView" class="hidden">
+<div class="grid">
+<div class="stat"><b id="memberCount">0</b><span>সদস্য</span></div>
+<div class="stat"><b id="shareCount">0 / 100</b><span>বরাদ্দকৃত শেয়ার</span></div>
+<div class="stat"><b id="collected">৳0</b><span>মোট জমা</span></div>
+<div class="stat"><b id="monthly">৳0</b><span>এই মাসে জমা</span></div>
+</div>
+<div class="card">
+<h2>নতুন সদস্য যোগ করুন</h2>
+<div class="notice">সদস্যকে আগে Firebase Authentication → Users থেকে Email/Password account তৈরি করে তার UID নিতে হবে। এখানে সেই UID যুক্ত করুন।</div>
+<input id="mName" placeholder="সদস্যের নাম">
+<input id="mPhone" placeholder="মোবাইল নম্বর">
+<input id="mEmail" type="email" placeholder="সদস্যের ইমেইল">
+<input id="mUid" placeholder="Firebase Auth UID">
+<input id="mShares" type="number" min="2" max="5" placeholder="শেয়ার সংখ্যা (প্রাথমিকভাবে ২–৫)">
+<button id="addMemberBtn">সদস্য সংরক্ষণ করুন</button>
+<div id="memberMsg" class="muted"></div>
+</div>
+<div class="card">
+<h2>কিস্তি জমা এন্ট্রি</h2>
+<select id="installMember"><option value="">সদস্য নির্বাচন করুন</option></select>
+<div class="row"><input id="installAmount" type="number" min="1" placeholder="জমার টাকা"><input id="installMonth" type="number" min="1" max="36" placeholder="কিস্তি মাস (১–৩৬)"></div>
+<input id="installDate" type="date">
+<input id="installNote" placeholder="নোট / রসিদ নম্বর (ঐচ্ছিক)">
+<button id="addInstallBtn">জমা সংরক্ষণ করুন</button>
+<div id="installMsg" class="muted"></div>
+</div>
+<div class="card">
+<h2>সদস্য তালিকা</h2><div style="overflow:auto"><table><thead><tr><th>নাম</th><th>ফোন</th><th>শেয়ার</th><th>UID</th></tr></thead><tbody id="membersBody"></tbody></table></div>
+</div>
+<div class="card">
+<h2>সাম্প্রতিক জমা</h2><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th>মাস</th><th>টাকা</th></tr></thead><tbody id="installBody"></tbody></table></div>
+</div>
+</div>
+<div id="memberView" class="hidden">
+<div class="grid">
+<div class="stat"><b id="myShares">0</b><span>আমার শেয়ার</span></div>
+<div class="stat"><b id="myPaid">৳0</b><span>আমার মোট জমা</span></div>
+</div>
+<div class="card"><h2>আমার হিসাব</h2><p id="myInfo" class="muted"></p><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>কিস্তি মাস</th><th>টাকা</th><th>নোট</th></tr></thead><tbody id="myInstallBody"></tbody></table></div></div>
+</div>
+</section>
+<footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
