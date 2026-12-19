@@ -20,9 +20,26 @@ const money = n => "৳" + Number(n||0).toLocaleString("en-BD");
 let currentUser = null, members = [], installments = [], expenses = [], assets = [];
 
 $("loginBtn").onclick = async () => {
-  $("loginMsg").textContent = "লগইন হচ্ছে...";
-  try { const loginId=$("loginId").value.trim(); const loginEmail=loginId.includes("@")?loginId.toLowerCase():phoneLoginEmail(loginId); await signInWithEmailAndPassword(auth, loginEmail, $("password").value); }
-  catch(e) { $("loginMsg").textContent = "লগইন হয়নি: " + friendly(e); }
+  const loginIdField = $("loginId");
+  const passwordField = $("password");
+  const loginMsg = $("loginMsg");
+  if (!loginIdField || !passwordField || !loginMsg) {
+    if (loginMsg) loginMsg.textContent = "লগইন ফর্ম লোড হয়নি। পেজটি Refresh করুন অথবা নতুন লিংক দিয়ে খুলুন।";
+    return;
+  }
+  loginMsg.textContent = "লগইন হচ্ছে...";
+  try {
+    const loginId = loginIdField.value.trim();
+    const password = passwordField.value;
+    if (!loginId || !password) {
+      loginMsg.textContent = "মোবাইল নম্বর/ইমেইল এবং পাসওয়ার্ড দিন।";
+      return;
+    }
+    const loginEmail = loginId.includes("@") ? loginId.toLowerCase() : phoneLoginEmail(loginId);
+    await signInWithEmailAndPassword(auth, loginEmail, password);
+  } catch(e) {
+    loginMsg.textContent = "লগইন হয়নি: " + friendly(e);
+  }
 };
 $("logoutBtn").onclick = () => signOut(auth);
 function friendly(e){
