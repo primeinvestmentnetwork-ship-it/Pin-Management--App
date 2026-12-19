@@ -1,3 +1,3 @@
-const CACHE="pin-v3";const FILES=["./","./index.html","./app.js","./manifest.json"];
+const CACHE="pin-v4";const FILES=["./","./index.html","./app.js","./manifest.json"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener("fetch",e=>{if(e.request.method==="GET" && new URL(e.request.url).origin===location.origin)e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});
