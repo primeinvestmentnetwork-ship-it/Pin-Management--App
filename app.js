@@ -70,8 +70,9 @@ async function loadAdmin(){
   $("overdueTotal").textContent=money(dueRows.reduce((s,x)=>s+x.overdueAmount,0));
   $("overdueMembersBody").innerHTML=dueRows.map(x=>`<tr><td>${esc(x.m.name)}</td><td>${x.overdueCount}</td><td>${money(x.overdueAmount)}</td><td>${x.overdue.map(v=>pinMonthName(v.monthNo)).join(", ")}</td></tr>`).join("")||'<tr><td colspan="4">এখনো কোনো বকেয়া নেই।</td></tr>';
   const now=new Date(), ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
-  const monthTotal=installments.filter(i=>(i.date||"").slice(0,7)===ym).reduce((s,i)=>s+Number(i.amount||0),0);
-  const advanceTotal=installments.filter(i=>(i.date||"").slice(0,7)>ym).reduce((s,i)=>s+Number(i.amount||0),0);
+  const currentInstallmentMonth=pinMonthIndex(now);
+  const monthTotal=installments.filter(i=>Number(i.monthNo)===currentInstallmentMonth).reduce((s,i)=>s+Number(i.amount||0),0);
+  const advanceTotal=installments.filter(i=>Number(i.monthNo)>currentInstallmentMonth).reduce((s,i)=>s+Number(i.amount||0),0);
   const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);
   $("memberCount").textContent=members.length; $("shareCount").textContent=shares+" / 100"; $("collected").textContent=money(total); $("monthly").textContent=money(monthTotal); $("advanceTotal").textContent=money(advanceTotal);
   $("expenseTotal").textContent=money(expenseTotal); $("assetTotal").textContent=money(assetTotal); $("cashBalance").textContent=money(total-expenseTotal-assetTotal);
@@ -178,7 +179,7 @@ async function loadMember(){
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const currentMonth=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
-  const myAdvance=list.filter(i=>(i.date||"").slice(0,7)>currentMonth).reduce((s,i)=>s+Number(i.amount||0),0);
+  const myAdvance=list.filter(i=>Number(i.monthNo)>pinMonthIndex()).reduce((s,i)=>s+Number(i.amount||0),0);
   const myDue=pinDueSummary(m.shares,list);
   $("myOverdue").textContent=money(myDue.overdueAmount);
   $("myOverdueMonths").textContent=myDue.overdue.map(x=>pinMonthName(x.monthNo)).join(", ")||"কোনো বকেয়া নেই";
