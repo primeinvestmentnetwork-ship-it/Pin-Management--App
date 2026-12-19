@@ -51,8 +51,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h2>নতুন সদস্য যোগ করুন</h2>
 <input id="mName" placeholder="সদস্যের নাম">
 <input id="mPhone" placeholder="মোবাইল নম্বর">
-<input id="mPassword" type="password" minlength="6" placeholder="সদস্যের লগইন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
-<p class="muted">সদস্যকে মোবাইল নম্বর ও এই পাসওয়ার্ড জানিয়ে দিন। পাসওয়ার্ড Firebase Authentication-এ সুরক্ষিত থাকবে।</p>
+<input id="mPassword" type="password" minlength="10" placeholder="সদস্যের প্রাথমিক লগইন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
+<p class="muted">সদস্যকে প্রাথমিক পাসওয়ার্ড দিন এবং প্রথম লগইনের পর নিজে পরিবর্তন করতে বলুন। পাসওয়ার্ড Firestore-এ রাখা হয় না।</p>
 <input id="mShares" type="number" min="2" max="5" placeholder="শেয়ার সংখ্যা (প্রাথমিকভাবে ২–৫)">
 <button id="addMemberBtn">সদস্য সংরক্ষণ করুন</button>
 <div id="memberMsg" class="muted"></div>
@@ -120,10 +120,19 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   <div class="stat"><b id="globalAssets">৳0</b><span>সম্পদ ক্রয়</span></div>
   <div class="stat"><b id="globalFund">৳0</b><span>আনুমানিক অবশিষ্ট তহবিল</span></div>
 </div><p id="globalUpdated" class="muted"></p></div>
-  <div class="card"><h2>আমার হিসাব</h2><p id="myInfo" class="muted"></p><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>কিস্তি মাস</th><th>টাকা</th><th>নোট</th></tr></thead><tbody id="myInstallBody"></tbody></table></div></div>
+  <div class="card">
+<h2>নিজের পাসওয়ার্ড পরিবর্তন</h2>
+<input id="currentMemberPassword" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">
+<input id="newMemberPassword" type="password" minlength="10" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
+<input id="confirmMemberPassword" type="password" minlength="10" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
+<button id="changePasswordBtn">পাসওয়ার্ড পরিবর্তন করুন</button>
+<p id="changePasswordMsg" class="muted"></p>
+<p class="muted">নতুন পাসওয়ার্ড অন্য কোথাও ব্যবহার করবেন না এবং কাউকে দেবেন না।</p>
+</div>
+<div class="card"><h2>আমার হিসাব</h2><p id="myInfo" class="muted"></p><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>কিস্তি মাস</th><th>টাকা</th><th>নোট</th></tr></thead><tbody id="myInstallBody"></tbody></table></div></div>
 </div>
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body></html>
