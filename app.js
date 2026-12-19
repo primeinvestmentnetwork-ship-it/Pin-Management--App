@@ -102,7 +102,7 @@ $("addAssetBtn").onclick=async()=>{
 $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),authUid=$("mAuthUid").value.trim(),shares=Number($("mShares").value);
   const loginEmail=phoneLoginEmail(phone);
-  if(!name||!/^[+]?[0-9\\s-]{10,16}$/.test(phone)||!/^[-a-zA-Z0-9]{20,128}$/.test(authUid)||!Number.isInteger(shares)||shares<2||shares>5){
+  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||!/^[-a-zA-Z0-9]{20,128}$/.test(authUid)||!Number.isInteger(shares)||shares<2||shares>5){
     $("memberMsg").textContent="নাম, সঠিক মোবাইল, Firebase Auth UID এবং ২–৫ শেয়ার দিন।";return;
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
