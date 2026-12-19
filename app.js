@@ -186,6 +186,10 @@ async function loadMember(){
   $("myOverdueMonths").textContent=myDue.overdue.map(x=>pinMonthName(x.monthNo)).join(", ")||"কোনো বকেয়া নেই";
   $("myShares").textContent=m.shares||0;$("myPaid").textContent=money(list.reduce((s,i)=>s+Number(i.amount||0),0));$("myAdvance").textContent=money(myAdvance);
   $("myInfo").textContent=`নাম: ${m.name} | মোবাইল: ${m.phone||"—"} | শেয়ার: ${m.shares||0}`;
+  const expenseSnap=await getDocs(collection(db,"expenses"));
+  const memberExpenses=expenseSnap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.date||"").localeCompare(x.date||""));
+  $("memberExpenseBody").innerHTML=memberExpenses.map(x=>`<tr><td>${esc(x.date||"—")}</td><td>${esc(x.category||"—")}</td><td>${esc(x.note||"—")}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="4">এখনো কোনো ব্যয় এন্ট্রি নেই।</td></tr>';
+  $("memberExpenseTotal").textContent=money(memberExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0));
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
     const stats=statsSnap.data();
