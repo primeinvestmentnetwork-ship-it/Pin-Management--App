@@ -104,7 +104,15 @@ service cloud.firestore {
       allow get, list: if isAdmin()
         || (signedIn() && resource.data.authUid == request.auth.uid);
       allow create: if isAdmin() && validMember(request.resource.data);
-      allow update, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name", "shares"])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.shares is int
+        && request.resource.data.shares >= 2
+        && request.resource.data.shares <= 5;
+      allow delete: if false;
     }
 
     match /installments/{id} {
@@ -123,6 +131,24 @@ service cloud.firestore {
     match /assets/{id} {
       allow get, list: if isAdmin();
       allow create: if isAdmin() && validAsset(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /memberEdits/{id} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["memberId", "memberName", "beforeName", "afterName", "beforeShares", "afterShares", "changedAt", "changedBy"])
+        && request.resource.data.keys().hasAll(["memberId", "memberName", "beforeName", "afterName", "beforeShares", "afterShares", "changedAt", "changedBy"])
+        && request.resource.data.memberId is string
+        && request.resource.data.memberName is string
+        && request.resource.data.beforeName is string
+        && request.resource.data.afterName is string
+        && request.resource.data.beforeShares is int
+        && request.resource.data.afterShares is int
+        && request.resource.data.afterShares >= 2
+        && request.resource.data.afterShares <= 5
+        && request.resource.data.changedAt == request.time
+        && request.resource.data.changedBy == request.auth.uid;
       allow update, delete: if false;
     }
 
