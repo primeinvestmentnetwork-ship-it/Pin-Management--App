@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -13,6 +13,7 @@ const firebaseConfig = {
 };
 const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const memberAuth = getAuth(initializeApp(firebaseConfig, "PINMemberProvisioning"));
 const $ = id => document.getElementById(id);
 const money = n => "৳" + Number(n||0).toLocaleString("en-BD");
 let currentUser = null, members = [], installments = [], expenses = [], assets = [];
@@ -23,7 +24,10 @@ $("loginBtn").onclick = async () => {
   catch(e) { $("loginMsg").textContent = "লগইন হয়নি: " + friendly(e); }
 };
 $("logoutBtn").onclick = () => signOut(auth);
-function friendly(e){ return e.code==="auth/invalid-credential"?"ইমেইল বা পাসওয়ার্ড সঠিক নয়।":e.message; }
+function friendly(e){
+  const messages={"auth/email-already-in-use":"এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।","auth/invalid-email":"ইমেইল ঠিকানা সঠিক নয়।","auth/weak-password":"নিরাপদ পাসওয়ার্ড তৈরি করা যায়নি।","auth/operation-not-allowed":"Firebase Authentication-এ Email/Password চালু নেই।","auth/too-many-requests":"অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন.","auth/invalid-credential":"ইমেইল বা পাসওয়ার্ড সঠিক নয়।"};
+  return messages[e.code]||e.message||"অজানা সমস্যা হয়েছে।";
+}
 onAuthStateChanged(auth, async user => {
   currentUser=user;
   $("login").classList.toggle("hidden",!!user); $("app").classList.toggle("hidden",!user);
@@ -61,12 +65,27 @@ $("addAssetBtn").onclick=async()=>{
   catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addMemberBtn").onclick=async()=>{
-  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),shares=Number($("mShares").value);
-  if(!name||!phone||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="সদস্যের নাম, মোবাইল নম্বর এবং ২–৫ শেয়ার সঠিকভাবে দিন।";return;}
+  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),email=$("mEmail").value.trim().toLowerCase(),shares=Number($("mShares").value);
+  if(!name||!phone||!email||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, মোবাইল, ইমেইল এবং ২–৫ শেয়ার সঠিকভাবে দিন।";return;}
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
-  if(members.some(m=>m.phone===phone)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে যুক্ত আছে।";return;}
-  try{await addDoc(collection(db,"members"),{name,phone,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("memberMsg").textContent="সদস্য সংরক্ষিত হয়েছে। সদস্যের লগইন চালু করতে হলে পরে আলাদা অ্যাকাউন্ট যুক্ত করতে হবে।";["mName","mPhone","mShares"].forEach(id=>$(id).value="");await loadAdmin();}
-  catch(e){$("memberMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
+  if(members.some(m=>m.phone===phone||m.email===email)){$("memberMsg").textContent="এই মোবাইল বা ইমেইল আগে নিবন্ধিত আছে।";return;}
+  let createdUser=null;
+  try{
+    $("memberMsg").textContent="সদস্যের লগইন অ্যাকাউন্ট তৈরি হচ্ছে...";
+    const tempPassword=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("")+"aA1!";
+    const credential=await createUserWithEmailAndPassword(memberAuth,email,tempPassword);
+    createdUser=credential.user;
+    await addDoc(collection(db,"members"),{name,phone,email,authUid:createdUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+    await sendPasswordResetEmail(memberAuth,email);
+    await signOut(memberAuth);
+    $("memberMsg").textContent="সদস্য নিবন্ধিত এবং লগইন চালু হয়েছে। সদস্যের ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠানো হয়েছে।";
+    ["mName","mPhone","mEmail","mShares"].forEach(id=>$(id).value="");
+    await loadAdmin();
+  }catch(e){
+    if(createdUser){try{await deleteUser(createdUser);}catch(cleanupError){}}
+    try{await signOut(memberAuth);}catch(cleanupError){}
+    $("memberMsg").textContent="অ্যাকাউন্ট তৈরি হয়নি: "+friendly(e);
+  }
 };
 $("addInstallBtn").onclick=async()=>{
   const member=members.find(m=>m.id===$("installMember").value),amount=Number($("installAmount").value),monthNo=Number($("installMonth").value),date=$("installDate").value;
