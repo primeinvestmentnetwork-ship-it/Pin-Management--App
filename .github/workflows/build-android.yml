@@ -14,7 +14,7 @@ on:
 
 permissions:
   contents: read
- njobs:
+jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
     steps:
