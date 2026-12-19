@@ -176,6 +176,7 @@ async function loadMember(){
   const q= query(collection(db,"members"),where("authUid","==",currentUser.uid)), snap=await getDocs(q);
   if(snap.empty){$("myInfo").textContent="আপনার সদস্য অ্যাকাউন্ট এখনো Admin যুক্ত করেননি। PIN Admin-এর সঙ্গে যোগাযোগ করুন।";return;}
   const m={id:snap.docs[0].id,...snap.docs[0].data()};
+  $("memberNameTop").textContent=m.name||"সদস্য";
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const currentMonth=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
