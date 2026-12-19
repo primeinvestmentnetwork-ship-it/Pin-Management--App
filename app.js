@@ -64,8 +64,8 @@ $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),shares=Number($("mShares").value);
   if(!name||!phone||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="সদস্যের নাম, মোবাইল নম্বর এবং ২–৫ শেয়ার সঠিকভাবে দিন।";return;}
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
-  if(members.some(m=>m.authUid===authUid)){$("memberMsg").textContent="এই UID আগে যুক্ত আছে।";return;}
-  try{await addDoc(collection(db,"members"),{name,phone,email,authUid,shares,createdAt:serverTimestamp()});$("memberMsg").textContent="সদস্য সংরক্ষিত হয়েছে।";["mName","mPhone","mEmail","mUid","mShares"].forEach(id=>$(id).value="");await loadAdmin();}
+  if(members.some(m=>m.phone===phone)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে যুক্ত আছে।";return;}
+  try{await addDoc(collection(db,"members"),{name,phone,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("memberMsg").textContent="সদস্য সংরক্ষিত হয়েছে। সদস্যের লগইন চালু করতে হলে পরে আলাদা অ্যাকাউন্ট যুক্ত করতে হবে।";["mName","mPhone","mShares"].forEach(id=>$(id).value="");await loadAdmin();}
   catch(e){$("memberMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addInstallBtn").onclick=async()=>{
