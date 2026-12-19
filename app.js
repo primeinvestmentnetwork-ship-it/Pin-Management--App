@@ -16,6 +16,11 @@ const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestor
 const memberAuth = getAuth(initializeApp(firebaseConfig, "PINMemberProvisioning"));
 const $ = id => document.getElementById(id);
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
+function pinMonthIndex(d=new Date()){if(d.getFullYear()<2027)return 0;return(d.getFullYear()-2027)*12+d.getMonth()+1}
+function pinDueSummary(shares,list,d=new Date()){const current=pinMonthIndex(d),through=Math.min(36,Math.max(0,current-(d.getDate()<=10?1:0))),monthly=Number(shares||0)*1000,paid=new Map();for(const x of list){const n=Number(x.monthNo||0);if(n>=1&&n<=36)paid.set(n,(paid.get(n)||0)+Number(x.amount||0))}const overdue=[];for(let n=1;n<=through;n++){const remaining=Math.max(0,monthly-(paid.get(n)||0));if(remaining)overdue.push({monthNo:n,remaining})}return{overdue,overdueAmount:overdue.reduce((s,x)=>s+x.remaining,0),overdueCount:overdue.length}}
+function pinMonthName(n){const a=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];return n>=1&&n<=36?a[(n-1)%12]+" "+(2027+Math.floor((n-1)/12)):"—"}
+function pinInstallmentStatus(n){const c=pinMonthIndex();return Number(n)>c?"আগাম কিস্তি":Number(n)===c?"চলতি কিস্তি":"পূর্ববর্তী কিস্তি"}
+
 const money = n => "৳" + Number(n||0).toLocaleString("en-BD");
 let currentUser = null, members = [], installments = [], expenses = [], assets = [];
 
@@ -61,6 +66,9 @@ async function loadAdmin(){
   members=ms.docs.map(d=>({id:d.id,...d.data()})); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
   try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
+  const dueRows=members.map(m=>({m,...pinDueSummary(m.shares,installments.filter(i=>i.memberId===m.id))})).filter(x=>x.overdueAmount>0);
+  $("overdueTotal").textContent=money(dueRows.reduce((s,x)=>s+x.overdueAmount,0));
+  $("overdueMembersBody").innerHTML=dueRows.map(x=>`<tr><td>${esc(x.m.name)}</td><td>${x.overdueCount}</td><td>${money(x.overdueAmount)}</td><td>${x.overdue.map(v=>pinMonthName(v.monthNo)).join(", ")}</td></tr>`).join("")||'<tr><td colspan="4">এখনো কোনো বকেয়া নেই।</td></tr>';
   const now=new Date(), ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
   const monthTotal=installments.filter(i=>(i.date||"").slice(0,7)===ym).reduce((s,i)=>s+Number(i.amount||0),0);
   const advanceTotal=installments.filter(i=>(i.date||"").slice(0,7)>ym).reduce((s,i)=>s+Number(i.amount||0),0);
@@ -72,7 +80,7 @@ async function loadAdmin(){
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
   $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
-  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td><td>${(i.date||"").slice(0,7)>ym?"আগাম":(i.date||"").slice(0,7)===ym?"চলতি মাস":"আগের মাস"}</td></tr>`).join("");
+  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td></tr>`).join("");
   await setDoc(doc(db,"publicStats","summary"),{
     memberCount:members.length,shareCount:shares,totalCollected:total,monthlyCollected:monthTotal,
     totalExpenses:expenseTotal,totalAssets:assetTotal,remainingFund:total-expenseTotal-assetTotal,
@@ -171,6 +179,9 @@ async function loadMember(){
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const currentMonth=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
   const myAdvance=list.filter(i=>(i.date||"").slice(0,7)>currentMonth).reduce((s,i)=>s+Number(i.amount||0),0);
+  const myDue=pinDueSummary(m.shares,list);
+  $("myOverdue").textContent=money(myDue.overdueAmount);
+  $("myOverdueMonths").textContent=myDue.overdue.map(x=>pinMonthName(x.monthNo)).join(", ")||"কোনো বকেয়া নেই";
   $("myShares").textContent=m.shares||0;$("myPaid").textContent=money(list.reduce((s,i)=>s+Number(i.amount||0),0));$("myAdvance").textContent=money(myAdvance);
   $("myInfo").textContent=`নাম: ${m.name} | মোবাইল: ${m.phone||"—"} | শেয়ার: ${m.shares||0}`;
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
@@ -186,7 +197,7 @@ async function loadMember(){
   }else{
     $("globalUpdated").textContent="অ্যাডমিন প্রথমবার ড্যাশবোর্ড খুললে সম্মিলিত হিসাব তৈরি হবে।";
   }
-  $("myInstallBody").innerHTML=list.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td><td>${(i.date||"").slice(0,7)>currentMonth?"আগাম জমা":(i.date||"").slice(0,7)===currentMonth?"চলতি মাস":"আগের মাস"}</td></tr>`).join("");
+  $("myInstallBody").innerHTML=list.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td><td>${pinInstallmentStatus(i.monthNo)}</td></tr>`).join("");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
