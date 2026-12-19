@@ -62,7 +62,7 @@ onAuthStateChanged(auth, async user => {
 });
 async function loadAdmin(){
   const [ms,is,es,as]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets"))]);
-  members=ms.docs.map(d=>({id:d.id,...d.data()})); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
+  members=ms.docs.map(d=>({id:d.id,...d.data()})); await Promise.all(members.filter(m=>m.authUid).map(m=>setDoc(doc(db,"memberAccess",m.authUid),{memberId:m.id,authUid:m.authUid,createdAt:serverTimestamp(),createdBy:ADMIN_UID},{merge:true}))); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
   try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
   const dueRows=members.map(m=>({m,...pinDueSummary(m.shares,installments.filter(i=>i.memberId===m.id))})).filter(x=>x.overdueAmount>0);
@@ -111,7 +111,7 @@ $("addMemberBtn").onclick=async()=>{
   try{
     $("addMemberBtn").disabled=true;
     $("memberMsg").textContent="সদস্যের তথ্য নিরাপদভাবে যুক্ত হচ্ছে...";
-    await addDoc(collection(db,"members"),{name,phone,authUid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+    const memberRef=doc(collection(db,"members")); const batch=writeBatch(db); batch.set(memberRef,{name,phone,authUid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid}); batch.set(doc(db,"memberAccess",authUid),{memberId:memberRef.id,authUid,createdAt:serverTimestamp(),createdBy:currentUser.uid}); await batch.commit();
     $("memberMsg").textContent="সদস্য যুক্ত হয়েছে। লগইন আইডি হবে: "+loginEmail+" । সদস্যকে পাসওয়ার্ড আলাদাভাবে নিরাপদে দিন।";
     ["mName","mPhone","mAuthUid","mShares"].forEach(id=>$(id).value="");
     await loadAdmin();
