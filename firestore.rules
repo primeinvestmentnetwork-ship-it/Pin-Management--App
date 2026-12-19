@@ -123,7 +123,7 @@ service cloud.firestore {
     }
 
     match /expenses/{id} {
-      allow get, list: if isAdmin();
+      allow get, list: if signedIn();
       allow create: if isAdmin() && validExpense(request.resource.data);
       allow update, delete: if false;
     }
