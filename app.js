@@ -61,16 +61,18 @@ async function loadAdmin(){
   members=ms.docs.map(d=>({id:d.id,...d.data()})); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
   try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
-  const now=new Date(), ym=now.toISOString().slice(0,7), monthTotal=installments.filter(i=>(i.date||"").slice(0,7)===ym).reduce((s,i)=>s+Number(i.amount||0),0);
+  const now=new Date(), ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  const monthTotal=installments.filter(i=>(i.date||"").slice(0,7)===ym).reduce((s,i)=>s+Number(i.amount||0),0);
+  const advanceTotal=installments.filter(i=>(i.date||"").slice(0,7)>ym).reduce((s,i)=>s+Number(i.amount||0),0);
   const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);
-  $("memberCount").textContent=members.length; $("shareCount").textContent=shares+" / 100"; $("collected").textContent=money(total); $("monthly").textContent=money(monthTotal);
+  $("memberCount").textContent=members.length; $("shareCount").textContent=shares+" / 100"; $("collected").textContent=money(total); $("monthly").textContent=money(monthTotal); $("advanceTotal").textContent=money(advanceTotal);
   $("expenseTotal").textContent=money(expenseTotal); $("assetTotal").textContent=money(assetTotal); $("cashBalance").textContent=money(total-expenseTotal-assetTotal);
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
   $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
-  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td></tr>`).join("");
+  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td><td>${(i.date||"").slice(0,7)>ym?"আগাম":(i.date||"").slice(0,7)===ym?"চলতি মাস":"আগের মাস"}</td></tr>`).join("");
   await setDoc(doc(db,"publicStats","summary"),{
     memberCount:members.length,shareCount:shares,totalCollected:total,monthlyCollected:monthTotal,
     totalExpenses:expenseTotal,totalAssets:assetTotal,remainingFund:total-expenseTotal-assetTotal,
@@ -167,7 +169,9 @@ async function loadMember(){
   const m={id:snap.docs[0].id,...snap.docs[0].data()};
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  $("myShares").textContent=m.shares||0;$("myPaid").textContent=money(list.reduce((s,i)=>s+Number(i.amount||0),0));
+  const currentMonth=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
+  const myAdvance=list.filter(i=>(i.date||"").slice(0,7)>currentMonth).reduce((s,i)=>s+Number(i.amount||0),0);
+  $("myShares").textContent=m.shares||0;$("myPaid").textContent=money(list.reduce((s,i)=>s+Number(i.amount||0),0));$("myAdvance").textContent=money(myAdvance);
   $("myInfo").textContent=`নাম: ${m.name} | মোবাইল: ${m.phone||"—"} | শেয়ার: ${m.shares||0}`;
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
@@ -182,7 +186,7 @@ async function loadMember(){
   }else{
     $("globalUpdated").textContent="অ্যাডমিন প্রথমবার ড্যাশবোর্ড খুললে সম্মিলিত হিসাব তৈরি হবে।";
   }
-  $("myInstallBody").innerHTML=list.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td></tr>`).join("");
+  $("myInstallBody").innerHTML=list.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td><td>${(i.date||"").slice(0,7)>currentMonth?"আগাম জমা":(i.date||"").slice(0,7)===currentMonth?"চলতি মাস":"আগের মাস"}</td></tr>`).join("");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
