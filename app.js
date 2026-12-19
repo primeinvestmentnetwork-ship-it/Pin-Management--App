@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -91,7 +91,7 @@ $("addAssetBtn").onclick=async()=>{
 };
 $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,loginEmail=phoneLoginEmail(phone),shares=Number($("mShares").value);
-  if(!name||!/^[+]?([0-9\s-]){10,16}$/.test(phone)||password.length<6||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;}
+  if(!name||!/^[+]?([0-9\s-]){10,16}$/.test(phone)||password.length<10||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ১০ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;}
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
   if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
   let createdUser=null;
@@ -110,6 +110,23 @@ $("addMemberBtn").onclick=async()=>{
     try{await signOut(memberAuth);}catch(cleanupError){}
     $("memberMsg").textContent="অ্যাকাউন্ট তৈরি হয়নি: "+friendly(e);
   }
+};
+// Members can change their own password after verifying the current password.
+$("changePasswordBtn").onclick=async()=>{
+  const current=$("currentMemberPassword").value;
+  const next=$("newMemberPassword").value;
+  const confirm=$("confirmMemberPassword").value;
+  if(!current||next.length<10||next!==confirm){$("changePasswordMsg").textContent="বর্তমান পাসওয়ার্ড দিন; নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে এবং দুইবার একই লিখুন।";return;}
+  if(!currentUser||!currentUser.email){$("changePasswordMsg").textContent="লগইন সেশন পাওয়া যায়নি। আবার লগইন করুন।";return;}
+  try{
+    $("changePasswordBtn").disabled=true;
+    const credential=EmailAuthProvider.credential(currentUser.email,current);
+    await reauthenticateWithCredential(currentUser,credential);
+    await updatePassword(currentUser,next);
+    ["currentMemberPassword","newMemberPassword","confirmMemberPassword"].forEach(id=>$(id).value="");
+    $("changePasswordMsg").textContent="পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড কাউকে জানাবেন না।";
+  }catch(e){$("changePasswordMsg").textContent="পাসওয়ার্ড পরিবর্তন হয়নি: "+friendly(e);}
+  finally{$("changePasswordBtn").disabled=false;}
 };
 // Controlled member profile editing with immutable audit history.
 $("editMemberSelect").onchange=()=>{
