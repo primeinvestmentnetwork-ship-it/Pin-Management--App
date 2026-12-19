@@ -75,8 +75,8 @@ $("addMemberBtn").onclick=async()=>{
     const tempPassword=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("")+"aA1!";
     const credential=await createUserWithEmailAndPassword(memberAuth,email,tempPassword);
     createdUser=credential.user;
-    await addDoc(collection(db,"members"),{name,phone,email,authUid:createdUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     await sendPasswordResetEmail(memberAuth,email);
+    await addDoc(collection(db,"members"),{name,phone,email,authUid:createdUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     await signOut(memberAuth);
     $("memberMsg").textContent="সদস্য নিবন্ধিত এবং লগইন চালু হয়েছে। সদস্যের ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠানো হয়েছে।";
     ["mName","mPhone","mEmail","mShares"].forEach(id=>$(id).value="");
