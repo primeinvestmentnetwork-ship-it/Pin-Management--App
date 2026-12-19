@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBmS_tCL21pNAmlumnoxN0jIEHxBPDTMhQ",
@@ -52,6 +52,11 @@ async function loadAdmin(){
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td></tr>`).join("");
+  await setDoc(doc(db,"publicStats","summary"),{
+    memberCount:members.length,shareCount:shares,totalCollected:total,monthlyCollected:monthTotal,
+    totalExpenses:expenseTotal,totalAssets:assetTotal,remainingFund:total-expenseTotal-assetTotal,
+    updatedAt:serverTimestamp()
+  });
 }
 $("addExpenseBtn").onclick=async()=>{
   const amount=Number($("expenseAmount").value),date=$("expenseDate").value,category=$("expenseCategory").value.trim(),note=$("expenseNote").value.trim();
@@ -101,6 +106,19 @@ async function loadMember(){
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   $("myShares").textContent=m.shares||0;$("myPaid").textContent=money(list.reduce((s,i)=>s+Number(i.amount||0),0));
   $("myInfo").textContent=`নাম: ${m.name} | মোবাইল: ${m.phone||"—"} | শেয়ার: ${m.shares||0}`;
+  const statsSnap=await getDoc(doc(db,"publicStats","summary"));
+  if(statsSnap.exists()){
+    const stats=statsSnap.data();
+    $("globalMemberCount").textContent=stats.memberCount??"—";
+    $("globalShareCount").textContent=(stats.shareCount??"—")+" / 100";
+    $("globalCollected").textContent=money(stats.totalCollected);
+    $("globalExpenses").textContent=money(stats.totalExpenses);
+    $("globalAssets").textContent=money(stats.totalAssets);
+    $("globalFund").textContent=money(stats.remainingFund);
+    $("globalUpdated").textContent=stats.updatedAt?.toDate?("সর্বশেষ হালনাগাদ: "+stats.updatedAt.toDate().toLocaleString("bn-BD")):"সারসংক্ষেপ প্রস্তুত";
+  }else{
+    $("globalUpdated").textContent="অ্যাডমিন প্রথমবার ড্যাশবোর্ড খুললে সম্মিলিত হিসাব তৈরি হবে।";
+  }
   $("myInstallBody").innerHTML=list.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td></tr>`).join("");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
