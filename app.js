@@ -39,9 +39,9 @@ async function loadAdmin(){
   members=ms.docs.map(d=>({id:d.id,...d.data()})); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
   const now=new Date(), ym=now.toISOString().slice(0,7), monthTotal=installments.filter(i=>(i.date||"").slice(0,7)===ym).reduce((s,i)=>s+Number(i.amount||0),0);
-  const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);\n  const cashIn=installments.filter(x=>x.paymentMode==="cash").reduce((s,x)=>s+Number(x.amount||0),0), bankIn=installments.filter(x=>x.paymentMode==="bank").reduce((s,x)=>s+Number(x.amount||0),0);\n  const cashOut=expenses.concat(assets).filter(x=>x.paymentMode==="cash").reduce((s,x)=>s+Number(x.amount||0),0), bankOut=expenses.concat(assets).filter(x=>x.paymentMode==="bank").reduce((s,x)=>s+Number(x.amount||0),0);\n  const unclassified=installments.concat(expenses,assets).filter(x=>!["cash","bank"].includes(x.paymentMode)).length;
+  const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);
   $("memberCount").textContent=members.length; $("shareCount").textContent=shares+" / 100"; $("collected").textContent=money(total); $("monthly").textContent=money(monthTotal);
-  $("expenseTotal").textContent=money(expenseTotal); $("assetTotal").textContent=money(assetTotal); $("cashBalance").textContent=money(cashIn-cashOut); $("bankBalance").textContent=money(bankIn-bankOut); $("unclassifiedCount").textContent=unclassified;
+  $("expenseTotal").textContent=money(expenseTotal); $("assetTotal").textContent=money(assetTotal); $("cashBalance").textContent=money(total-expenseTotal-assetTotal);
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
@@ -51,13 +51,13 @@ async function loadAdmin(){
 $("addExpenseBtn").onclick=async()=>{
   const amount=Number($("expenseAmount").value),date=$("expenseDate").value,category=$("expenseCategory").value.trim(),note=$("expenseNote").value.trim();
   if(!amount||amount<=0||!date||!category){$("expenseMsg").textContent="টাকা, তারিখ ও খাত দিন।";return;}
-  try{await addDoc(collection(db,"expenses"),{amount,date,category,note,paymentMode,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("expenseMsg").textContent="ব্যয় সংরক্ষিত হয়েছে।";$("expenseAmount").value="";$("expenseCategory").value="";$("expenseNote").value="";await loadAdmin();}
+  try{await addDoc(collection(db,"expenses"),{amount,date,category,note,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("expenseMsg").textContent="ব্যয় সংরক্ষিত হয়েছে।";$("expenseAmount").value="";$("expenseCategory").value="";$("expenseNote").value="";await loadAdmin();}
   catch(e){$("expenseMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addAssetBtn").onclick=async()=>{
   const amount=Number($("assetAmount").value),date=$("assetDate").value,name=$("assetName").value.trim(),note=$("assetNote").value.trim();
   if(!amount||amount<=0||!date||!name){$("assetMsg").textContent="সম্পদের নাম, মূল্য ও তারিখ দিন।";return;}
-  try{await addDoc(collection(db,"assets"),{amount,date,name,note,paymentMode,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("assetMsg").textContent="সম্পদ ক্রয় সংরক্ষিত হয়েছে।";$("assetAmount").value="";$("assetName").value="";$("assetNote").value="";await loadAdmin();}
+  try{await addDoc(collection(db,"assets"),{amount,date,name,note,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("assetMsg").textContent="সম্পদ ক্রয় সংরক্ষিত হয়েছে।";$("assetAmount").value="";$("assetName").value="";$("assetNote").value="";await loadAdmin();}
   catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addMemberBtn").onclick=async()=>{
@@ -71,7 +71,7 @@ $("addMemberBtn").onclick=async()=>{
 $("addInstallBtn").onclick=async()=>{
   const member=members.find(m=>m.id===$("installMember").value),amount=Number($("installAmount").value),monthNo=Number($("installMonth").value),date=$("installDate").value;
   if(!member||!amount||amount<=0||!Number.isInteger(monthNo)||monthNo<1||monthNo>36||!date){$("installMsg").textContent="সদস্য, টাকা, কিস্তি মাস ও তারিখ দিন।";return;}
-  try{await addDoc(collection(db,"installments"),{memberId:member.id,memberUid:member.authUid,memberName:member.name,amount,monthNo,date,paymentMode,note:$("installNote").value.trim(),createdAt:serverTimestamp(),createdBy:currentUser.uid});$("installMsg").textContent="জমা সংরক্ষিত হয়েছে।";$("installAmount").value="";$("installMonth").value="";$("installNote").value="";await loadAdmin();}
+  try{await addDoc(collection(db,"installments"),{memberId:member.id,memberUid:member.authUid,memberName:member.name,amount,monthNo,date,note:$("installNote").value.trim(),createdAt:serverTimestamp(),createdBy:currentUser.uid});$("installMsg").textContent="জমা সংরক্ষিত হয়েছে।";$("installAmount").value="";$("installMonth").value="";$("installNote").value="";await loadAdmin();}
   catch(e){$("installMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 async function loadMember(){
