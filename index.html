@@ -44,7 +44,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="stat"><b id="monthly">৳0</b><span>এই মাসে জমা</span></div>
 <div class="stat"><b id="expenseTotal">৳0</b><span>মোট ব্যয়</span></div>
 <div class="stat"><b id="assetTotal">৳0</b><span>সম্পদ ক্রয়</span></div>
-<div class="stat"><b id="cashBalance">৳0</b><span>আনুমানিক নগদ স্থিতি</span></div>\n<div class="stat"><b id="bankBalance">৳0</b><span>আনুমানিক ব্যাংক স্থিতি</span></div>\n<div class="stat"><b id="unclassifiedCount">0</b><span>পুরোনো অশ্রেণিবদ্ধ লেনদেন</span></div>
+<div class="stat"><b id="cashBalance">৳0</b><span>আনুমানিক অবশিষ্ট তহবিল</span></div>
+
 </div>
 <div class="card">
 <h2>নতুন সদস্য যোগ করুন</h2>
@@ -61,7 +62,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h2>কিস্তি জমা এন্ট্রি</h2>
 <select id="installMember"><option value="">সদস্য নির্বাচন করুন</option></select>
 <div class="row"><input id="installAmount" type="number" min="1" placeholder="জমার টাকা"><input id="installMonth" type="number" min="1" max="36" placeholder="কিস্তি মাস (১–৩৬)"></div>
-<input id="installDate" type="date">\n<select id="installMode"><option value="">টাকা গ্রহণের মাধ্যম</option><option value="cash">নগদ</option><option value="bank">ব্যাংক</option></select>
+<input id="installDate" type="date">
+
 <input id="installNote" placeholder="নোট / রসিদ নম্বর (ঐচ্ছিক)">
 <button id="addInstallBtn">জমা সংরক্ষণ করুন</button>
 <div id="installMsg" class="muted"></div>
@@ -69,7 +71,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="card">
 <h2>ব্যয় এন্ট্রি</h2>
 <input id="expenseCategory" placeholder="ব্যয়ের খাত (যেমন: ব্যাংক চার্জ, অফিস খরচ)">
-<div class="row"><input id="expenseAmount" type="number" min="1" placeholder="টাকার পরিমাণ"><input id="expenseDate" type="date"></div>\n<select id="expenseMode"><option value="">ব্যয় পরিশোধের মাধ্যম</option><option value="cash">নগদ</option><option value="bank">ব্যাংক</option></select>
+<div class="row"><input id="expenseAmount" type="number" min="1" placeholder="টাকার পরিমাণ"><input id="expenseDate" type="date"></div>
+
 <input id="expenseNote" placeholder="বিবরণ / ভাউচার নম্বর">
 <button id="addExpenseBtn">ব্যয় সংরক্ষণ করুন</button><div id="expenseMsg" class="muted"></div>
 <h3>ব্যয়ের তালিকা</h3><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>খাত</th><th>বিবরণ</th><th>টাকা</th></tr></thead><tbody id="expenseBody"></tbody></table></div>
@@ -77,7 +80,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="card">
 <h2>সম্পদ ক্রয় এন্ট্রি</h2>
 <input id="assetName" placeholder="সম্পদের নাম">
-<div class="row"><input id="assetAmount" type="number" min="1" placeholder="ক্রয়মূল্য"><input id="assetDate" type="date"></div>\n<select id="assetMode"><option value="">ক্রয়মূল্য পরিশোধের মাধ্যম</option><option value="cash">নগদ</option><option value="bank">ব্যাংক</option></select>
+<div class="row"><input id="assetAmount" type="number" min="1" placeholder="ক্রয়মূল্য"><input id="assetDate" type="date"></div>
+
 <input id="assetNote" placeholder="বিবরণ / রসিদ নম্বর">
 <button id="addAssetBtn">সম্পদ সংরক্ষণ করুন</button><div id="assetMsg" class="muted"></div>
 <h3>সম্পদের তালিকা</h3><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সম্পদ</th><th>বিবরণ</th><th>মূল্য</th></tr></thead><tbody id="assetBody"></tbody></table></div>
