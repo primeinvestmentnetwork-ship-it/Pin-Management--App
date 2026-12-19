@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBmS_tCL21pNAmlumnoxN0jIEHxBPDTMhQ",
@@ -67,6 +67,7 @@ async function loadAdmin(){
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
+  $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td></tr>`).join("");
   await setDoc(doc(db,"publicStats","summary"),{
@@ -108,6 +109,33 @@ $("addMemberBtn").onclick=async()=>{
     try{await signOut(memberAuth);}catch(cleanupError){}
     $("memberMsg").textContent="অ্যাকাউন্ট তৈরি হয়নি: "+friendly(e);
   }
+};
+// Controlled member profile editing with immutable audit history.
+$("editMemberSelect").onchange=()=>{
+  const m=members.find(x=>x.id===$("editMemberSelect").value);
+  $("editMemberName").value=m?.name||"";
+  $("editMemberShares").value=m?.shares??"";
+  $("editMemberPhone").value=m?.phone||"";
+  $("editMemberMsg").textContent="";
+};
+$("saveMemberEditBtn").onclick=async()=>{
+  const m=members.find(x=>x.id===$("editMemberSelect").value);
+  const name=$("editMemberName").value.trim(), shares=Number($("editMemberShares").value);
+  if(!m){$("editMemberMsg").textContent="আগে সদস্য নির্বাচন করুন।";return;}
+  if(!name||name.length>120||!Number.isInteger(shares)||shares<2||shares>5){$("editMemberMsg").textContent="সঠিক নাম এবং ২–৫ শেয়ার দিন।";return;}
+  const otherShares=members.filter(x=>x.id!==m.id).reduce((s,x)=>s+Number(x.shares||0),0);
+  if(otherShares+shares>100){$("editMemberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
+  if(name===m.name && shares===Number(m.shares)){$("editMemberMsg").textContent="কোনো পরিবর্তন করা হয়নি।";return;}
+  try{
+    $("saveMemberEditBtn").disabled=true;
+    const batch=writeBatch(db), memberRef=doc(db,"members",m.id), logRef=doc(collection(db,"memberEdits"));
+    batch.update(memberRef,{name,shares});
+    batch.set(logRef,{memberId:m.id,memberName:name,beforeName:m.name,afterName:name,beforeShares:Number(m.shares),afterShares:shares,changedAt:serverTimestamp(),changedBy:currentUser.uid});
+    await batch.commit();
+    $("editMemberMsg").textContent="সদস্যের তথ্য পরিবর্তন ও ইতিহাস সংরক্ষিত হয়েছে।";
+    await loadAdmin(); $("editMemberSelect").value=m.id; $("editMemberName").value=name; $("editMemberShares").value=shares;
+  }catch(e){$("editMemberMsg").textContent="পরিবর্তন হয়নি: "+friendly(e);}
+  finally{$("saveMemberEditBtn").disabled=false;}
 };
 $("addInstallBtn").onclick=async()=>{
   const member=members.find(m=>m.id===$("installMember").value),amount=Number($("installAmount").value),monthNo=Number($("installMonth").value),date=$("installDate").value;
