@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -67,7 +67,7 @@ $("addAssetBtn").onclick=async()=>{
 };
 $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,loginEmail=phoneLoginEmail(phone),shares=Number($("mShares").value);
-  if(!name||!/^\\+?[0-9\\s-]{10,16}$/.test(phone)||password.length<6||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;}
+  if(!name||!/^[+]?([0-9\s-]){10,16}$/.test(phone)||password.length<6||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;}
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
   if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
   let createdUser=null;
