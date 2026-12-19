@@ -15,12 +15,13 @@ const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const memberAuth = getAuth(initializeApp(firebaseConfig, "PINMemberProvisioning"));
 const $ = id => document.getElementById(id);
+function phoneLoginEmail(phone){let p=String(phone||"").replace(/\\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 const money = n => "৳" + Number(n||0).toLocaleString("en-BD");
 let currentUser = null, members = [], installments = [], expenses = [], assets = [];
 
 $("loginBtn").onclick = async () => {
   $("loginMsg").textContent = "লগইন হচ্ছে...";
-  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
+  try { const loginId=$("loginId").value.trim(); const loginEmail=loginId.includes("@")?loginId.toLowerCase():phoneLoginEmail(loginId); await signInWithEmailAndPassword(auth, loginEmail, $("password").value); }
   catch(e) { $("loginMsg").textContent = "লগইন হয়নি: " + friendly(e); }
 };
 $("logoutBtn").onclick = () => signOut(auth);
@@ -65,10 +66,10 @@ $("addAssetBtn").onclick=async()=>{
   catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addMemberBtn").onclick=async()=>{
-  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),email=$("mEmail").value.trim().toLowerCase(),shares=Number($("mShares").value);
-  if(!name||!phone||!email||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, মোবাইল, ইমেইল এবং ২–৫ শেয়ার সঠিকভাবে দিন।";return;}
+  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,loginEmail=phoneLoginEmail(phone),shares=Number($("mShares").value);
+  if(!name||!/^\\+?[0-9\\s-]{10,16}$/.test(phone)||password.length<6||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;}
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
-  if(members.some(m=>m.phone===phone||m.email===email)){$("memberMsg").textContent="এই মোবাইল বা ইমেইল আগে নিবন্ধিত আছে।";return;}
+  if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
   let createdUser=null;
   try{
     $("memberMsg").textContent="সদস্যের লগইন অ্যাকাউন্ট তৈরি হচ্ছে...";
