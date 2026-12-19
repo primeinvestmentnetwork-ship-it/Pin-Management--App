@@ -57,9 +57,9 @@ onAuthStateChanged(auth, async user => {
   if(admin) await loadAdmin(); else await loadMember();
 });
 async function loadAdmin(){
-  const [ms,is,es,as,logs]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets")),getDocs(collection(db,"memberEdits"))]);
+  const [ms,is,es,as]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets"))]);
   members=ms.docs.map(d=>({id:d.id,...d.data()})); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
-  $("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");
+  try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
   const now=new Date(), ym=now.toISOString().slice(0,7), monthTotal=installments.filter(i=>(i.date||"").slice(0,7)===ym).reduce((s,i)=>s+Number(i.amount||0),0);
   const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);
