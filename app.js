@@ -77,6 +77,7 @@ $("addMemberBtn").onclick=async()=>{
     createdUser=credential.user;
     await sendPasswordResetEmail(memberAuth,email);
     await addDoc(collection(db,"members"),{name,phone,email,authUid:createdUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+    createdUser=null;
     await signOut(memberAuth);
     $("memberMsg").textContent="সদস্য নিবন্ধিত এবং লগইন চালু হয়েছে। সদস্যের ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠানো হয়েছে।";
     ["mName","mPhone","mEmail","mShares"].forEach(id=>$(id).value="");
