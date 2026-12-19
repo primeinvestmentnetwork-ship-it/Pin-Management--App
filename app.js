@@ -15,7 +15,7 @@ const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const money = n => "৳" + Number(n||0).toLocaleString("en-BD");
-let currentUser = null, members = [], installments = [];
+let currentUser = null, members = [], installments = [], expenses = [], assets = [];
 
 $("loginBtn").onclick = async () => {
   $("loginMsg").textContent = "লগইন হচ্ছে...";
@@ -35,15 +35,31 @@ onAuthStateChanged(auth, async user => {
   if(admin) await loadAdmin(); else await loadMember();
 });
 async function loadAdmin(){
-  const [ms,is]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc")))]);
-  members=ms.docs.map(d=>({id:d.id,...d.data()})); installments=is.docs.map(d=>({id:d.id,...d.data()}));
+  const [ms,is,es,as]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets"))]);
+  members=ms.docs.map(d=>({id:d.id,...d.data()})); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
   const now=new Date(), ym=now.toISOString().slice(0,7), monthTotal=installments.filter(i=>(i.date||"").slice(0,7)===ym).reduce((s,i)=>s+Number(i.amount||0),0);
+  const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);
   $("memberCount").textContent=members.length; $("shareCount").textContent=shares+" / 100"; $("collected").textContent=money(total); $("monthly").textContent=money(monthTotal);
+  $("expenseTotal").textContent=money(expenseTotal); $("assetTotal").textContent=money(assetTotal); $("cashBalance").textContent=money(total-expenseTotal-assetTotal);
+  $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
+  $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""}</td><td>${money(i.amount)}</td></tr>`).join("");
 }
+$("addExpenseBtn").onclick=async()=>{
+  const amount=Number($("expenseAmount").value),date=$("expenseDate").value,category=$("expenseCategory").value.trim(),note=$("expenseNote").value.trim();
+  if(!amount||amount<=0||!date||!category){$("expenseMsg").textContent="টাকা, তারিখ ও খাত দিন।";return;}
+  try{await addDoc(collection(db,"expenses"),{amount,date,category,note,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("expenseMsg").textContent="ব্যয় সংরক্ষিত হয়েছে।";$("expenseAmount").value="";$("expenseCategory").value="";$("expenseNote").value="";await loadAdmin();}
+  catch(e){$("expenseMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
+};
+$("addAssetBtn").onclick=async()=>{
+  const amount=Number($("assetAmount").value),date=$("assetDate").value,name=$("assetName").value.trim(),note=$("assetNote").value.trim();
+  if(!amount||amount<=0||!date||!name){$("assetMsg").textContent="সম্পদের নাম, মূল্য ও তারিখ দিন।";return;}
+  try{await addDoc(collection(db,"assets"),{amount,date,name,note,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("assetMsg").textContent="সম্পদ ক্রয় সংরক্ষিত হয়েছে।";$("assetAmount").value="";$("assetName").value="";$("assetNote").value="";await loadAdmin();}
+  catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
+};
 $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),email=$("mEmail").value.trim(),authUid=$("mUid").value.trim(),shares=Number($("mShares").value);
   if(!name||!authUid||!Number.isInteger(shares)||shares<2||shares>5){$("memberMsg").textContent="নাম, UID এবং ২–৫ শেয়ার সঠিকভাবে দিন।";return;}
