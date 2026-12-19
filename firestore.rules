@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.uid == "phHGbTpbDudij9pV3YTUx1Gf0c72";
+    }
+
+    function validMember(data) {
+      return data.keys().hasOnly([
+          "name", "phone", "authUid", "shares", "createdAt", "createdBy"
+        ])
+        && data.keys().hasAll([
+          "name", "phone", "authUid", "shares", "createdAt", "createdBy"
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 120
+        && data.phone is string
+        && data.phone.size() >= 10
+        && data.phone.size() <= 20
+        && data.authUid is string
+        && data.authUid.size() > 0
+        && data.shares is int
+        && data.shares >= 2
+        && data.shares <= 5
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function validInstallment(data) {
+      return data.keys().hasOnly([
+          "memberId", "memberUid", "memberName", "amount",
+          "monthNo", "date", "note", "createdAt", "createdBy"
+        ])
+        && data.keys().hasAll([
+          "memberId", "memberUid", "memberName", "amount",
+          "monthNo", "date", "note", "createdAt", "createdBy"
+        ])
+        && data.memberId is string
+        && data.memberUid is string
+        && data.memberName is string
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 100000000
+        && data.monthNo is int
+        && data.monthNo >= 1
+        && data.monthNo <= 36
+        && data.date is string
+        && data.note is string
+        && data.note.size() <= 500
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && exists(/databases/$(database)/documents/members/$(data.memberId))
+        && get(/databases/$(database)/documents/members/$(data.memberId)).data.authUid == data.memberUid;
+    }
+
+    function validExpense(data) {
+      return data.keys().hasOnly([
+          "amount", "date", "category", "note", "createdAt", "createdBy"
+        ])
+        && data.keys().hasAll([
+          "amount", "date", "category", "note", "createdAt", "createdBy"
+        ])
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 100000000
+        && data.date is string
+        && data.category is string
+        && data.category.size() > 0
+        && data.category.size() <= 120
+        && data.note is string
+        && data.note.size() <= 500
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function validAsset(data) {
+      return data.keys().hasOnly([
+          "amount", "date", "name", "note", "createdAt", "createdBy"
+        ])
+        && data.keys().hasAll([
+          "amount", "date", "name", "note", "createdAt", "createdBy"
+        ])
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 100000000
+        && data.date is string
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 120
+        && data.note is string
+        && data.note.size() <= 500
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    match /members/{id} {
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.authUid == request.auth.uid);
+      allow create: if isAdmin() && validMember(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /installments/{id} {
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.memberUid == request.auth.uid);
+      allow create: if isAdmin() && validInstallment(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /expenses/{id} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && validExpense(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /assets/{id} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && validAsset(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /publicStats/{id} {
+      allow get: if signedIn() && id == "summary";
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && id == "summary"
+        && request.resource.data.keys().hasOnly([
+          "memberCount", "shareCount", "totalCollected",
+          "monthlyCollected", "totalExpenses", "totalAssets",
+          "remainingFund", "updatedAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "memberCount", "shareCount", "totalCollected",
+          "monthlyCollected", "totalExpenses", "totalAssets",
+          "remainingFund", "updatedAt"
+        ])
+        && request.resource.data.memberCount is int
+        && request.resource.data.shareCount is int
+        && request.resource.data.totalCollected is number
+        && request.resource.data.monthlyCollected is number
+        && request.resource.data.totalExpenses is number
+        && request.resource.data.totalAssets is number
+        && request.resource.data.remainingFund is number
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Settings are not used by the current app; deny access until needed.
+    match /settings/{id} {
+      allow read, write: if false;
+    }
+
+    // Deny every other document by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
