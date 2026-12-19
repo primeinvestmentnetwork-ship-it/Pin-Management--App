@@ -42,6 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="stat"><b id="shareCount">0 / 100</b><span>বরাদ্দকৃত শেয়ার</span></div>
 <div class="stat"><b id="collected">৳0</b><span>মোট জমা</span></div>
 <div class="stat"><b id="monthly">৳0</b><span>এই মাসে জমা</span></div>
+<div class="stat"><b id="advanceTotal">৳0</b><span>আগাম জমা</span></div>
 <div class="stat"><b id="expenseTotal">৳0</b><span>মোট ব্যয়</span></div>
 <div class="stat"><b id="assetTotal">৳0</b><span>সম্পদ ক্রয়</span></div>
 <div class="stat"><b id="cashBalance">৳0</b><span>আনুমানিক অবশিষ্ট তহবিল</span></div>
@@ -104,13 +105,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div style="overflow:auto"><table><thead><tr><th>সময়</th><th>সদস্য</th><th>আগের নাম/শেয়ার</th><th>নতুন নাম/শেয়ার</th></tr></thead><tbody id="memberEditBody"></tbody></table></div>
 </div>
 <div class="card">
-<h2>সাম্প্রতিক জমা</h2><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th>মাস</th><th>টাকা</th></tr></thead><tbody id="installBody"></tbody></table></div>
+<h2>সাম্প্রতিক জমা</h2><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th>কিস্তি মাস</th><th>টাকা</th><th>অবস্থা</th></tr></thead><tbody id="installBody"></tbody></table></div>
 </div>
 </div>
 <div id="memberView" class="hidden">
 <div class="grid">
 <div class="stat"><b id="myShares">0</b><span>আমার শেয়ার</span></div>
 <div class="stat"><b id="myPaid">৳0</b><span>আমার মোট জমা</span></div>
+<div class="stat"><b id="myAdvance">৳0</b><span>আমার আগাম জমা</span></div>
 </div>
 <div class="card"><h2>সবার সম্মিলিত হিসাব</h2><div class="stats">
   <div class="stat"><b id="globalMemberCount">—</b><span>মোট সদস্য</span></div>
@@ -129,10 +131,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <p id="changePasswordMsg" class="muted"></p>
 <p class="muted">নতুন পাসওয়ার্ড অন্য কোথাও ব্যবহার করবেন না এবং কাউকে দেবেন না।</p>
 </div>
-<div class="card"><h2>আমার হিসাব</h2><p id="myInfo" class="muted"></p><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>কিস্তি মাস</th><th>টাকা</th><th>নোট</th></tr></thead><tbody id="myInstallBody"></tbody></table></div></div>
+<div class="card"><h2>আমার হিসাব</h2><p id="myInfo" class="muted"></p><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>কিস্তি মাস</th><th>টাকা</th><th>নোট</th><th>অবস্থা</th></tr></thead><tbody id="myInstallBody"></tbody></table></div></div>
 </div>
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body></html>
