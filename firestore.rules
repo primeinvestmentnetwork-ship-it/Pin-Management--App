@@ -11,6 +11,11 @@ service cloud.firestore {
         && request.auth.uid == "phHGbTpbDudij9pV3YTUx1Gf0c72";
     }
 
+    function isMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/memberAccess/$(request.auth.uid));
+    }
+
     function validMember(data) {
       return data.keys().hasOnly([
           "name", "phone", "authUid", "shares", "createdAt", "createdBy"
@@ -122,8 +127,21 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /memberAccess/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(["memberId", "authUid", "createdAt", "createdBy"])
+        && request.resource.data.keys().hasAll(["memberId", "authUid", "createdAt", "createdBy"])
+        && request.resource.data.authUid == uid
+        && request.resource.data.memberId is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if false;
+    }
+
     match /expenses/{id} {
-      allow get, list: if signedIn();
+      allow get, list: if isAdmin() || isMember();
       allow create: if isAdmin() && validExpense(request.resource.data);
       allow update, delete: if false;
     }
@@ -153,7 +171,7 @@ service cloud.firestore {
     }
 
     match /publicStats/{id} {
-      allow get: if signedIn() && id == "summary";
+      allow get: if (isAdmin() || isMember()) && id == "summary";
       allow list: if false;
       allow create, update: if isAdmin()
         && id == "summary"
