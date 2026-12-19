@@ -1,0 +1,8 @@
+{
+  "appId": "com.primeinvestmentnetwork.pin",
+  "appName": "PIN Management",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#10243a"
+  }
+}
