@@ -73,15 +73,13 @@ $("addMemberBtn").onclick=async()=>{
   let createdUser=null;
   try{
     $("memberMsg").textContent="সদস্যের লগইন অ্যাকাউন্ট তৈরি হচ্ছে...";
-    const tempPassword=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("")+"aA1!";
-    const credential=await createUserWithEmailAndPassword(memberAuth,email,tempPassword);
+    const credential=await createUserWithEmailAndPassword(memberAuth,loginEmail,password);
     createdUser=credential.user;
-    await sendPasswordResetEmail(memberAuth,email);
-    await addDoc(collection(db,"members"),{name,phone,email,authUid:createdUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+    await addDoc(collection(db,"members"),{name,phone,authUid:createdUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     createdUser=null;
     await signOut(memberAuth);
-    $("memberMsg").textContent="সদস্য নিবন্ধিত এবং লগইন চালু হয়েছে। সদস্যের ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠানো হয়েছে।";
-    ["mName","mPhone","mEmail","mShares"].forEach(id=>$(id).value="");
+    $("memberMsg").textContent="সদস্য নিবন্ধিত। এখন মোবাইল নম্বর ও নির্ধারিত পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।";
+    ["mName","mPhone","mPassword","mShares"].forEach(id=>$(id).value="");
     await loadAdmin();
   }catch(e){
     if(createdUser){try{await deleteUser(createdUser);}catch(cleanupError){}}
