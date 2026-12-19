@@ -15,7 +15,7 @@ const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const memberAuth = getAuth(initializeApp(firebaseConfig, "PINMemberProvisioning"));
 const $ = id => document.getElementById(id);
-function phoneLoginEmail(phone){let p=String(phone||"").replace(/\\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
+function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 const money = n => "৳" + Number(n||0).toLocaleString("en-BD");
 let currentUser = null, members = [], installments = [], expenses = [], assets = [];
 
