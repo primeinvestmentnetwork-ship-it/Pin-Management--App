@@ -133,8 +133,8 @@ $("resetAllDataBtn").onclick=async()=>{
 $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,shares=Number($("mShares").value);
   const loginEmail=phoneLoginEmail(phone);
-  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||password.length<10||!Number.isInteger(shares)||shares<2||shares>5){
-    $("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ১০ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;
+  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||password.length<6||!Number.isInteger(shares)||shares<2||shares>5){
+    $("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
   if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
@@ -162,7 +162,7 @@ $("changePasswordBtn").onclick=async()=>{
   const current=$("currentMemberPassword").value;
   const next=$("newMemberPassword").value;
   const confirm=$("confirmMemberPassword").value;
-  if(!current||next.length<10||next!==confirm){$("changePasswordMsg").textContent="বর্তমান পাসওয়ার্ড দিন; নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে এবং দুইবার একই লিখুন।";return;}
+  if(!current||next.length<6||next!==confirm){$("changePasswordMsg").textContent="বর্তমান পাসওয়ার্ড দিন; নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে এবং দুইবার একই লিখুন।";return;}
   if(!currentUser||!currentUser.email){$("changePasswordMsg").textContent="লগইন সেশন পাওয়া যায়নি। আবার লগইন করুন।";return;}
   try{
     $("changePasswordBtn").disabled=true;
