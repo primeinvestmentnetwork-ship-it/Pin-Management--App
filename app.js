@@ -117,7 +117,7 @@ $("addAssetBtn").onclick=async()=>{
 $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,shares=Number($("mShares").value);
   const loginEmail=phoneLoginEmail(phone);
-  if(!name||!/^[+]?[0-9\\s-]{10,16}$/.test(phone)||password.length<10||!Number.isInteger(shares)||shares<2||shares>5){
+  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||password.length<10||!Number.isInteger(shares)||shares<2||shares>5){
     $("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ১০ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
