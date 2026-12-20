@@ -1,7 +1,7 @@
 // Security update: member-only access to financial summaries and expenses.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch, deleteDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBmS_tCL21pNAmlumnoxN0jIEHxBPDTMhQ",
@@ -85,12 +85,12 @@ async function loadAdmin(){
   const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);
   $("memberCount").textContent=members.length; $("shareCount").textContent=shares+" / 100"; $("collected").textContent=money(total); $("monthly").textContent=money(monthTotal); $("advanceTotal").textContent=money(advanceTotal);
   $("expenseTotal").textContent=money(expenseTotal); $("assetTotal").textContent=money(assetTotal); $("cashBalance").textContent=money(total-expenseTotal-assetTotal);
-  $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
-  $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td></tr>`).join("");
+  $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="expense" data-id="${x.id}">এডিট</button></td></tr>`).join("");
+  $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="asset" data-id="${x.id}">এডিট</button></td></tr>`).join("");
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
   $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
-  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td></tr>`).join("");
+  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("");
   loadStage="সদস্যদের সারসংক্ষেপ সংরক্ষণ";
   await setDoc(doc(db,"publicStats","summary"),{
     memberCount:members.length,shareCount:shares,totalCollected:total,monthlyCollected:monthTotal,
@@ -102,6 +102,35 @@ async function loadAdmin(){
     $("adminLoadMsg").textContent="ড্যাশবোর্ড লোড ব্যর্থ ("+loadStage+"): "+(e?.code||"ত্রুটি")+" — "+friendly(e);
   }
 }
+// Admin-only edit controls for existing financial records.
+window.editPinRecord=async(kind,id)=>{
+  if(!currentUser||currentUser.uid!==ADMIN_UID){alert("শুধু অ্যাডমিন এডিট করতে পারবেন।");return;}
+  const sets={installment:installments,expense:expenses,asset:assets};
+  const item=sets[kind]?.find(x=>x.id===id); if(!item)return;
+  const ask=(label,value)=>window.prompt(label,String(value??""));
+  try{
+    let changes={};
+    if(kind==="installment"){
+      const amount=ask("জমার টাকা",item.amount),monthNo=ask("কিস্তি মাস (১–৩৬)",item.monthNo),date=ask("জমার তারিখ (YYYY-MM-DD)",item.date),note=ask("নোট / রসিদ নম্বর",item.note||"");
+      if([amount,monthNo,date,note].some(v=>v===null))return;
+      if(!(Number(amount)>0)||!Number.isInteger(Number(monthNo))||Number(monthNo)<1||Number(monthNo)>36||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert("তথ্য সঠিক নয়।");return;}
+      changes={amount:Number(amount),monthNo:Number(monthNo),date,note};
+    }else if(kind==="expense"){
+      const amount=ask("ব্যয়ের টাকা",item.amount),date=ask("তারিখ (YYYY-MM-DD)",item.date),category=ask("ব্যয়ের খাত",item.category),note=ask("বিবরণ",item.note||"");
+      if([amount,date,category,note].some(v=>v===null))return;
+      if(!(Number(amount)>0)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!category.trim()){alert("তথ্য সঠিক নয়।");return;}
+      changes={amount:Number(amount),date,category:category.trim(),note};
+    }else{
+      const amount=ask("সম্পদের মূল্য",item.amount),date=ask("তারিখ (YYYY-MM-DD)",item.date),name=ask("সম্পদের নাম",item.name),note=ask("বিবরণ",item.note||"");
+      if([amount,date,name,note].some(v=>v===null))return;
+      if(!(Number(amount)>0)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!name.trim()){alert("তথ্য সঠিক নয়।");return;}
+      changes={amount:Number(amount),date,name:name.trim(),note};
+    }
+    await updateDoc(doc(db,kind==="installment"?"installments":kind+"s",id),changes);
+    alert("তথ্য সংশোধন হয়েছে।"); await loadAdmin();
+  }catch(e){alert("এডিট সংরক্ষণ হয়নি: "+friendly(e));}
+};
+document.addEventListener("click",e=>{const b=e.target.closest(".row-edit");if(b)window.editPinRecord(b.dataset.kind,b.dataset.id);});
 $("addExpenseBtn").onclick=async()=>{
   const amount=Number($("expenseAmount").value),date=$("expenseDate").value,category=$("expenseCategory").value.trim(),note=$("expenseNote").value.trim();
   if(!amount||amount<=0||!date||!category){$("expenseMsg").textContent="টাকা, তারিখ ও খাত দিন।";return;}
