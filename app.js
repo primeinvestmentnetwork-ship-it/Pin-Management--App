@@ -239,14 +239,17 @@ async function loadMember(){
   $("memberNameTop").textContent=m.name||"সদস্য";
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-   $("myInstallmentCount").textContent=list.length;
+   const paidMonths=[...new Set(list.map(item=>Number(item.monthNo)).filter(n=>n>=1&&n<=36))];
+   $("myInstallmentCount").textContent=paidMonths.length;
    $("myTotalDeposited").textContent=money(list.reduce((sum,item)=>sum+Number(item.amount||0),0));
+   $("memberInstallmentBody").innerHTML=list.length?list.map(item=>'<tr><td>'+esc(pinMonthName(Number(item.monthNo)))+'</td><td>'+esc(item.date||"—")+'</td><td>'+money(item.amount)+'</td></tr>').join(""):'<tr><td colspan="3">এখনো কোনো কিস্তি জমা পাওয়া যায়নি।</td></tr>';
   const currentMonth=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
   const myAdvance=list.filter(i=>Number(i.monthNo)>pinMonthIndex()).reduce((s,i)=>s+Number(i.amount||0),0);
   const myDue=pinDueSummary(m.shares,list);
   $("myOverdue").textContent=money(myDue.overdueAmount);
+  $("myOverdueCount").textContent=myDue.overdueCount;
   $("myShares").textContent=m.shares||0;
-  $("memberNotice").textContent="মোবাইল: "+(m.phone||"—")+" | সদস্যের জমার বিস্তারিত এখানে দেখানো হয় না।";
+  $("memberNotice").textContent="মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
     const stats=statsSnap.data();
