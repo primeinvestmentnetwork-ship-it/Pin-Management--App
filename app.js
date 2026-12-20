@@ -1,3 +1,15 @@
+// Admin dashboard navigation and member search.
+document.addEventListener("click",event=>{
+ const button=event.target.closest(".admin-jump");
+ if(!button)return;
+ const target=document.getElementById(button.dataset.target);
+ if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.addEventListener("input",event=>{
+ if(event.target.id!=="memberSearch")return;
+ const term=event.target.value.trim().toLocaleLowerCase();
+ document.querySelectorAll("#membersBody tr").forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(term);});
+});
 // Security update: member-only access to financial summaries and expenses.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -85,9 +97,24 @@ async function loadAdmin(){
   const expenseTotal=expenses.reduce((s,x)=>s+Number(x.amount||0),0), assetTotal=assets.reduce((s,x)=>s+Number(x.amount||0),0);
   $("memberCount").textContent=members.length; $("shareCount").textContent=shares+" / 100"; $("collected").textContent=money(total); $("monthly").textContent=money(monthTotal); $("advanceTotal").textContent=money(advanceTotal);
   $("expenseTotal").textContent=money(expenseTotal); $("assetTotal").textContent=money(assetTotal); $("cashBalance").textContent=money(total-expenseTotal-assetTotal);
+   const monthlyTarget=shares*1000;
+   const sharePercent=Math.min(100,Math.round(shares));
+   $("adminInstallmentCount").textContent=installments.length;
+   $("adminAverageCollected").textContent=money(members.length?total/members.length:0);
+   $("adminShareVacancy").textContent=Math.max(0,100-shares);
+   $("adminMonthlyTarget").textContent=money(monthlyTarget);
+   $("adminSharePercent").textContent=sharePercent+"%";
+   $("adminShareBar").style.width=sharePercent+"%";
+   $("adminHealthNote").textContent=dueRows.length
+     ? dueRows.length+" জন সদস্যের কিস্তি বকেয়া আছে। মোট বকেয়া "+money(dueRows.reduce((s,x)=>s+x.overdueAmount,0))+"।"
+     : "বর্তমানে কোনো সদস্যের কিস্তি বকেয়া নেই। মোট "+members.length+" জন সদস্যের হিসাব লোড হয়েছে।";
+
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="expense" data-id="${x.id}">এডিট</button></td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="asset" data-id="${x.id}">এডিট</button></td></tr>`).join("");
   $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
+   const searchBox=$("memberSearch");
+   if(searchBox && searchBox.value){const term=searchBox.value.trim().toLocaleLowerCase();$("membersBody").querySelectorAll("tr").forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(term);});}
+
   $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("");
