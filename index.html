@@ -62,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h2>নতুন সদস্য যোগ করুন</h2>
 <input id="mName" placeholder="সদস্যের নাম">
 <input id="mPhone" placeholder="মোবাইল নম্বর">
-<input id="mPassword" type="password" minlength="10" autocomplete="new-password" placeholder="সদস্যের লগইন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
+<input id="mPassword" type="password" minlength="6" autocomplete="new-password" placeholder="সদস্যের লগইন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
 <input id="mShares" type="number" min="2" max="5" placeholder="শেয়ার সংখ্যা (২–৫)">
 <button id="addMemberBtn">সদস্য যুক্ত করুন</button>
 <div id="memberMsg" class="muted"></div>
@@ -135,8 +135,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   <div class="card">
 <h2>নিজের পাসওয়ার্ড পরিবর্তন</h2>
 <input id="currentMemberPassword" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">
-<input id="newMemberPassword" type="password" minlength="10" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
-<input id="confirmMemberPassword" type="password" minlength="10" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
+<input id="newMemberPassword" type="password" minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
+<input id="confirmMemberPassword" type="password" minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
 <button id="changePasswordBtn">পাসওয়ার্ড পরিবর্তন করুন</button>
 <p id="changePasswordMsg" class="muted"></p>
 <p class="muted">নতুন পাসওয়ার্ড অন্য কোথাও ব্যবহার করবেন না এবং কাউকে দেবেন না।</p>
@@ -145,5 +145,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=28"></script>
+<script type="module" src="app.js?v=29"></script>
 </body></html>
