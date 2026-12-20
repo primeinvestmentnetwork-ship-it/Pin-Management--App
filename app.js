@@ -67,13 +67,8 @@ async function loadAdmin(){
   try {
   const [ms,is,es,as]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets"))]);
   members=ms.docs.map(d=>({id:d.id,...d.data()}));
-  // Create access records only when absent; never overwrite existing member access data on every admin login.
-  loadStage="নতুন সদস্যের নিরাপদ প্রবেশাধিকার যাচাই";
-  for(const m of members.filter(x=>x.authUid)){
-    const accessRef=doc(db,"memberAccess",m.authUid);
-    const accessSnap=await getDoc(accessRef);
-    if(!accessSnap.exists()) await setDoc(accessRef,{memberId:m.id,authUid:m.authUid,createdAt:serverTimestamp(),createdBy:ADMIN_UID});
-  }
+  // Member access records are created securely when an admin adds a member.
+  // Do not provision them during dashboard loading; legacy rules/data must not block admin reporting.
   installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
   try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
