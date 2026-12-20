@@ -63,9 +63,18 @@ onAuthStateChanged(auth, async user => {
 });
 async function loadAdmin(){
   $("adminLoadMsg").textContent="হিসাব লোড হচ্ছে...";
+  let loadStage="সদস্য, কিস্তি, ব্যয় ও সম্পদের তথ্য পড়া";
   try {
   const [ms,is,es,as]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets"))]);
-  members=ms.docs.map(d=>({id:d.id,...d.data()})); await Promise.all(members.filter(m=>m.authUid).map(m=>setDoc(doc(db,"memberAccess",m.authUid),{memberId:m.id,authUid:m.authUid,createdAt:serverTimestamp(),createdBy:ADMIN_UID},{merge:true}))); installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
+  members=ms.docs.map(d=>({id:d.id,...d.data()}));
+  // Create access records only when absent; never overwrite existing member access data on every admin login.
+  loadStage="নতুন সদস্যের নিরাপদ প্রবেশাধিকার যাচাই";
+  for(const m of members.filter(x=>x.authUid)){
+    const accessRef=doc(db,"memberAccess",m.authUid);
+    const accessSnap=await getDoc(accessRef);
+    if(!accessSnap.exists()) await setDoc(accessRef,{memberId:m.id,authUid:m.authUid,createdAt:serverTimestamp(),createdBy:ADMIN_UID});
+  }
+  installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
   try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
   const dueRows=members.map(m=>({m,...pinDueSummary(m.shares,installments.filter(i=>i.memberId===m.id))})).filter(x=>x.overdueAmount>0);
@@ -84,6 +93,7 @@ async function loadAdmin(){
   $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td></tr>`).join("");
+  loadStage="সদস্যদের সারসংক্ষেপ সংরক্ষণ";
   await setDoc(doc(db,"publicStats","summary"),{
     memberCount:members.length,shareCount:shares,totalCollected:total,monthlyCollected:monthTotal,
     totalExpenses:expenseTotal,totalAssets:assetTotal,remainingFund:total-expenseTotal-assetTotal,
@@ -91,7 +101,7 @@ async function loadAdmin(){
   });
   $("adminLoadMsg").textContent="";
   } catch(e) {
-    $("adminLoadMsg").textContent="ড্যাশবোর্ডের তথ্য লোড হয়নি: "+friendly(e)+"। Firestore Rules ও ইন্টারনেট সংযোগ যাচাই করুন।";
+    $("adminLoadMsg").textContent="ড্যাশবোর্ড লোড ব্যর্থ ("+loadStage+"): "+(e?.code||"ত্রুটি")+" — "+friendly(e);
   }
 }
 $("addExpenseBtn").onclick=async()=>{
