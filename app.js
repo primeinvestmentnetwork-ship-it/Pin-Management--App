@@ -91,6 +91,8 @@ async function loadAdmin(){
   $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("");
+  $("memberAccountSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
+  renderMemberAccount();
   loadStage="সদস্যদের সারসংক্ষেপ সংরক্ষণ";
   await setDoc(doc(db,"publicStats","summary"),{
     memberCount:members.length,shareCount:shares,totalCollected:total,monthlyCollected:monthTotal,
@@ -102,7 +104,16 @@ async function loadAdmin(){
     $("adminLoadMsg").textContent="ড্যাশবোর্ড লোড ব্যর্থ ("+loadStage+"): "+(e?.code||"ত্রুটি")+" — "+friendly(e);
   }
 }
-// Admin-only edit controls for existing financial records.
+function renderMemberAccount(){
+  const select=$("memberAccountSelect"), body=$("memberAccountBody");
+  if(!select||!body)return;
+  const memberId=select.value;
+  if(!memberId){body.innerHTML='<tr><td colspan="5">সদস্য নির্বাচন করুন।</td></tr>';return;}
+  const rows=installments.filter(i=>i.memberId===memberId).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  body.innerHTML=rows.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("")||'<tr><td colspan="5">এই সদস্যের কোনো জমার রেকর্ড নেই।</td></tr>';
+}
+$("memberAccountSelect").onchange=renderMemberAccount;
+\n// Admin-only edit controls for existing financial records.
 window.editPinRecord=async(kind,id)=>{
   if(!currentUser||currentUser.uid!==ADMIN_UID){alert("শুধু অ্যাডমিন এডিট করতে পারবেন।");return;}
   const sets={installment:installments,expense:expenses,asset:assets};
@@ -127,7 +138,7 @@ window.editPinRecord=async(kind,id)=>{
       changes={amount:Number(amount),date,name:name.trim(),note};
     }
     await updateDoc(doc(db,kind==="installment"?"installments":kind+"s",id),changes);
-    alert("তথ্য সংশোধন হয়েছে।"); await loadAdmin();
+    const selectedMember=$("memberAccountSelect")?.value||""; alert("তথ্য সংশোধন হয়েছে।"); await loadAdmin(); if(selectedMember){$("memberAccountSelect").value=selectedMember;renderMemberAccount();}
   }catch(e){alert("এডিট সংরক্ষণ হয়নি: "+friendly(e));}
 };
 document.addEventListener("click",e=>{const b=e.target.closest(".row-edit");if(b)window.editPinRecord(b.dataset.kind,b.dataset.id);});
