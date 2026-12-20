@@ -152,7 +152,9 @@ service cloud.firestore {
     }
 
     match /expenses/{id} {
-      allow get, list: if isAdmin() || isMember();
+      // Expense details are private to the administrator. Members only see
+      // aggregate expense totals from publicStats/summary.
+      allow get, list: if isAdmin();
       allow create: if isAdmin() && validExpense(request.resource.data);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["amount", "date", "category", "note"])
