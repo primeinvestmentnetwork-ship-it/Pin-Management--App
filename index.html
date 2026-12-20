@@ -110,6 +110,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div id="editMemberMsg" class="muted"></div>
 </div>
 <div class="card">
+<h2>সদস্যভিত্তিক হিসাব সংশোধন</h2>
+<p class="muted">সদস্য নির্বাচন করলে তার সব জমার রেকর্ড দেখা যাবে। প্রতিটি জমার টাকা, কিস্তির মাস, তারিখ ও নোট এডিট করা যাবে।</p>
+<select id="memberAccountSelect"><option value="">সদস্য নির্বাচন করুন</option></select>
+<div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>কিস্তি মাস</th><th>জমা</th><th>নোট</th><th>সংশোধন</th></tr></thead><tbody id="memberAccountBody"><tr><td colspan="5">সদস্য নির্বাচন করুন।</td></tr></tbody></table></div>
+</div>
+<div class="card">
 <h2>সদস্য তথ্য পরিবর্তনের ইতিহাস</h2>
 <div style="overflow:auto"><table><thead><tr><th>সময়</th><th>সদস্য</th><th>আগের নাম/শেয়ার</th><th>নতুন নাম/শেয়ার</th></tr></thead><tbody id="memberEditBody"></tbody></table></div>
 </div>
@@ -145,5 +151,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=30"></script>
+<script type="module" src="app.js?v=31"></script>
 </body></html>
