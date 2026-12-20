@@ -1,7 +1,7 @@
 // Security update: member-only access to financial summaries and expenses.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch, deleteDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBmS_tCL21pNAmlumnoxN0jIEHxBPDTMhQ",
@@ -114,6 +114,22 @@ $("addAssetBtn").onclick=async()=>{
   try{await addDoc(collection(db,"assets"),{amount,date,name,note,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("assetMsg").textContent="সম্পদ ক্রয় সংরক্ষিত হয়েছে।";$("assetAmount").value="";$("assetName").value="";$("assetNote").value="";await loadAdmin();}
   catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
+// Admin-only Firestore reset. Auth users cannot be deleted from a client-only Spark app.
+$("resetAllDataBtn").onclick=async()=>{
+  if(!currentUser||currentUser.uid!==ADMIN_UID){$("resetDataMsg").textContent="শুধু অ্যাডমিন এই কাজ করতে পারবেন।";return;}
+  const ok=window.confirm("সতর্কতা: সব সদস্যের Firestore তথ্য, জমা, ব্যয়, সম্পদ ও ইতিহাস স্থায়ীভাবে মুছে যাবে। অ্যাডমিন লগইন থাকবে। চালিয়ে যাবেন?");
+  if(!ok)return;
+  const phrase=window.prompt("নিশ্চিত করতে PIN RESET লিখুন:");
+  if(phrase!=="PIN RESET"){$("resetDataMsg").textContent="রিসেট বাতিল করা হয়েছে।";return;}
+  const names=["members","memberAccess","installments","expenses","assets","memberEdits"];
+  $("resetAllDataBtn").disabled=true;$("resetDataMsg").textContent="পুরোনো তথ্য মুছে ফেলা হচ্ছে...";
+  try{let removed=0;for(const name of names){const snap=await getDocs(collection(db,name));for(let start=0;start<snap.docs.length;start+=450){const batch=writeBatch(db);snap.docs.slice(start,start+450).forEach(item=>batch.delete(item.ref));await batch.commit();removed+=Math.min(450,snap.docs.length-start);}}
+    await deleteDoc(doc(db,"publicStats","summary"));members=[];installments=[];expenses=[];assets=[];
+    $("resetDataMsg").textContent="Firestore-এর পুরোনো "+removed+"টি রেকর্ড মুছে ফেলা হয়েছে। অ্যাডমিন লগইন অক্ষত আছে। সদস্যদের Firebase Authentication অ্যাকাউন্ট আলাদাভাবে মুছতে হবে।";await loadAdmin();
+  }catch(e){$("resetDataMsg").textContent="রিসেট সম্পূর্ণ হয়নি: "+friendly(e)+"। কিছু রেকর্ড থেকে যেতে পারে。";}
+  finally{$("resetAllDataBtn").disabled=false;}
+};
+
 $("addMemberBtn").onclick=async()=>{
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,shares=Number($("mShares").value);
   const loginEmail=phoneLoginEmail(phone);
@@ -203,12 +219,8 @@ async function loadMember(){
   const myDue=pinDueSummary(m.shares,list);
   $("myOverdue").textContent=money(myDue.overdueAmount);
   $("myOverdueMonths").textContent=myDue.overdue.map(x=>pinMonthName(x.monthNo)).join(", ")||"কোনো বকেয়া নেই";
-  $("myShares").textContent=m.shares||0;$("myPaid").textContent=money(list.reduce((s,i)=>s+Number(i.amount||0),0));$("myAdvance").textContent=money(myAdvance);
+  $("myShares").textContent=m.shares||0;
   $("myInfo").textContent=`নাম: ${m.name} | মোবাইল: ${m.phone||"—"} | শেয়ার: ${m.shares||0}`;
-  const expenseSnap=await getDocs(collection(db,"expenses"));
-  const memberExpenses=expenseSnap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.date||"").localeCompare(x.date||""));
-  $("memberExpenseBody").innerHTML=memberExpenses.map(x=>`<tr><td>${esc(x.date||"—")}</td><td>${esc(x.category||"—")}</td><td>${esc(x.note||"—")}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="4">এখনো কোনো ব্যয় এন্ট্রি নেই।</td></tr>';
-  $("memberExpenseTotal").textContent=money(memberExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0));
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
     const stats=statsSnap.data();
@@ -222,7 +234,6 @@ async function loadMember(){
   }else{
     $("globalUpdated").textContent="অ্যাডমিন প্রথমবার ড্যাশবোর্ড খুললে সম্মিলিত হিসাব তৈরি হবে।";
   }
-  $("myInstallBody").innerHTML=list.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td><td>${pinInstallmentStatus(i.monthNo)}</td></tr>`).join("");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
