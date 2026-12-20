@@ -124,7 +124,18 @@ service cloud.firestore {
       allow get, list: if isAdmin()
         || (signedIn() && resource.data.memberUid == request.auth.uid);
       allow create: if isAdmin() && validInstallment(request.resource.data);
-      allow update, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["amount", "monthNo", "date", "note"])
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.monthNo is int && request.resource.data.monthNo >= 1 && request.resource.data.monthNo <= 36
+        && request.resource.data.date is string
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.memberId == resource.data.memberId
+        && request.resource.data.memberUid == resource.data.memberUid
+        && request.resource.data.memberName == resource.data.memberName
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if false;
     }
 
     match /memberAccess/{uid} {
@@ -143,13 +154,29 @@ service cloud.firestore {
     match /expenses/{id} {
       allow get, list: if isAdmin() || isMember();
       allow create: if isAdmin() && validExpense(request.resource.data);
-      allow update, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["amount", "date", "category", "note"])
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.date is string
+        && request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 120
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if false;
     }
 
     match /assets/{id} {
       allow get, list: if isAdmin();
       allow create: if isAdmin() && validAsset(request.resource.data);
-      allow update, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["amount", "date", "name", "note"])
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.date is string
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if false;
     }
 
     match /memberEdits/{id} {
