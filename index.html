@@ -62,9 +62,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h2>নতুন সদস্য যোগ করুন</h2>
 <input id="mName" placeholder="সদস্যের নাম">
 <input id="mPhone" placeholder="মোবাইল নম্বর">
-<div class="notice">এখান থেকেই সদস্যের লগইন অ্যাকাউন্ট তৈরি হবে। মোবাইল নম্বরই লগইন আইডি। প্রাথমিক পাসওয়ার্ড সদস্যকে নিরাপদে জানান এবং প্রথম লগইনের পর পরিবর্তন করতে বলুন।</div>
-<input id="mPassword" type="password" minlength="10" autocomplete="new-password" placeholder="প্রাথমিক পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)">
-<input id="mPasswordConfirm" type="password" minlength="10" autocomplete="new-password" placeholder="পাসওয়ার্ড আবার লিখুন">
+<div class="notice">নিরাপত্তার জন্য অ্যাপ থেকে নতুন লগইন অ্যাকাউন্ট তৈরি বন্ধ রাখা হয়েছে। আগে Firebase Authentication Console-এ সদস্যের অ্যাকাউন্ট তৈরি করুন। Email হবে মোবাইল নম্বরের PIN login email; তারপর সেখানকার UID এখানে দিন। পাসওয়ার্ড Firebase Console-এ সেট করে সদস্যকে আলাদাভাবে জানান।</div>
+<input id="mAuthUid" placeholder="Firebase Authentication থেকে কপি করা User UID">
 <input id="mShares" type="number" min="2" max="5" placeholder="শেয়ার সংখ্যা (প্রাথমিকভাবে ২–৫)">
 <button id="addMemberBtn">সদস্য যুক্ত করুন</button>
 <div id="memberMsg" class="muted"></div>
@@ -150,5 +149,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body></html>
