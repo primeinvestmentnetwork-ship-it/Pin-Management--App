@@ -209,7 +209,7 @@ $("addInstallBtn").onclick=async()=>{
 };
 async function loadMember(){
   const q= query(collection(db,"members"),where("authUid","==",currentUser.uid)), snap=await getDocs(q);
-  if(snap.empty){$("myInfo").textContent="আপনার সদস্য অ্যাকাউন্ট এখনো Admin যুক্ত করেননি। PIN Admin-এর সঙ্গে যোগাযোগ করুন।";return;}
+  if(snap.empty){$("memberNameTop").textContent="সদস্য রেকর্ড পাওয়া যায়নি";$("memberNotice").textContent="পুরোনো সদস্যের তথ্য রিসেট করা হয়েছে। নতুন সদস্য হিসেবে যুক্ত হতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।";return;}
   const m={id:snap.docs[0].id,...snap.docs[0].data()};
   $("memberNameTop").textContent=m.name||"সদস্য";
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
@@ -218,9 +218,8 @@ async function loadMember(){
   const myAdvance=list.filter(i=>Number(i.monthNo)>pinMonthIndex()).reduce((s,i)=>s+Number(i.amount||0),0);
   const myDue=pinDueSummary(m.shares,list);
   $("myOverdue").textContent=money(myDue.overdueAmount);
-  $("myOverdueMonths").textContent=myDue.overdue.map(x=>pinMonthName(x.monthNo)).join(", ")||"কোনো বকেয়া নেই";
   $("myShares").textContent=m.shares||0;
-  $("myInfo").textContent=`নাম: ${m.name} | মোবাইল: ${m.phone||"—"} | শেয়ার: ${m.shares||0}`;
+  $("memberNotice").textContent="মোবাইল: "+(m.phone||"—")+" | সদস্যের জমার বিস্তারিত এখানে দেখানো হয় না।";
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
     const stats=statsSnap.data();
