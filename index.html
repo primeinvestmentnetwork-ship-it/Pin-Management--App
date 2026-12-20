@@ -50,7 +50,29 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="stat"><b id="cashBalance">৳0</b><span>আনুমানিক অবশিষ্ট তহবিল</span></div>
 
 </div>
-<div class="card">
+
+<div class="card" id="adminOverview">
+ <h2>অ্যাডমিন কন্ট্রোল সেন্টার</h2>
+ <div class="actions">
+  <button type="button" class="secondary admin-jump" data-target="memberCreate">＋ নতুন সদস্য</button>
+  <button type="button" class="secondary admin-jump" data-target="installEntry">＋ কিস্তি জমা</button>
+  <button type="button" class="secondary admin-jump" data-target="expenseEntry">＋ ব্যয় এন্ট্রি</button>
+  <button type="button" class="secondary admin-jump" data-target="memberList">সদস্য তালিকা</button>
+  <button type="button" class="secondary admin-jump" data-target="overdueList">বকেয়া রিপোর্ট</button>
+ </div>
+ <div class="grid" style="margin-top:12px">
+  <div class="stat"><b id="adminInstallmentCount">0</b><span>মোট কিস্তি লেনদেন</span></div>
+  <div class="stat"><b id="adminAverageCollected">৳0</b><span>প্রতি সদস্যে গড় জমা</span></div>
+  <div class="stat"><b id="adminShareVacancy">100</b><span>অবশিষ্ট শেয়ার</span></div>
+  <div class="stat"><b id="adminMonthlyTarget">৳0</b><span>চলতি মাসের নির্ধারিত জমা</span></div>
+ </div>
+ <div style="margin-top:14px">
+  <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><strong>শেয়ার বরাদ্দের অগ্রগতি</strong><strong id="adminSharePercent">0%</strong></div>
+  <div style="height:12px;background:#e8edf3;border-radius:20px;overflow:hidden;margin-top:7px"><div id="adminShareBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10243a,#d6ad55);border-radius:20px"></div></div>
+ </div>
+ <p class="muted" id="adminHealthNote" style="margin-bottom:0">সদস্য, কিস্তি ও তহবিলের সারসংক্ষেপ এখানে দেখা যাবে।</p>
+</div>
+<div class="card" id="memberCreate">
 <h2>নতুন সদস্য যোগ করুন</h2>
 <input id="mName" placeholder="সদস্যের নাম">
 <input id="mPhone" placeholder="মোবাইল নম্বর">
@@ -59,7 +81,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <button id="addMemberBtn">সদস্য যুক্ত করুন</button>
 <div id="memberMsg" class="muted"></div>
 </div>
-<div class="card">
+<div class="card" id="installEntry">
 <h2>কিস্তি জমা এন্ট্রি</h2>
 <select id="installMember"><option value="">সদস্য নির্বাচন করুন</option></select>
 <div class="row"><input id="installAmount" type="number" min="1" placeholder="জমার টাকা"><input id="installMonth" type="number" min="1" max="36" placeholder="কিস্তি মাস (১–৩৬)"></div>
@@ -69,7 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <button id="addInstallBtn">জমা সংরক্ষণ করুন</button>
 <div id="installMsg" class="muted"></div>
 </div>
-<div class="card">
+<div class="card" id="expenseEntry">
 <h2>ব্যয় এন্ট্রি</h2>
 <input id="expenseCategory" placeholder="ব্যয়ের খাত (যেমন: ব্যাংক চার্জ, অফিস খরচ)">
 <div class="row"><input id="expenseAmount" type="number" min="1" placeholder="টাকার পরিমাণ"><input id="expenseDate" type="date"></div>
@@ -88,8 +110,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h3>সম্পদের তালিকা</h3><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সম্পদ</th><th>বিবরণ</th><th>মূল্য</th><th>সংশোধন</th></tr></thead><tbody id="assetBody"></tbody></table></div>
 <p class="muted">অবশিষ্ট তহবিল = মোট কিস্তি জমা − মোট ব্যয় − সম্পদ ক্রয়। এটি আনুমানিক হিসাব, ব্যাংক স্টেটমেন্টের বিকল্প নয়। কিস্তির জমা মূলধন; একে মুনাফা হিসেবে গণ্য করা যাবে না.</p>
 </div>
-<div class="card">
-<h2>সদস্য তালিকা</h2><div style="overflow:auto"><table><thead><tr><th>নাম</th><th>ফোন</th><th>শেয়ার</th></tr></thead><tbody id="membersBody"></tbody></table></div>
+<div class="card" id="memberList">
+<h2>সদস্য তালিকা</h2><input id="memberSearch" type="search" placeholder="নাম বা মোবাইল নম্বর দিয়ে সদস্য খুঁজুন"><div style="overflow:auto"><table><thead><tr><th>নাম</th><th>ফোন</th><th>শেয়ার</th></tr></thead><tbody id="membersBody"></tbody></table></div>
 </div>
 <div class="card">
 <h2>সদস্যের তথ্য সংশোধন</h2>
@@ -111,7 +133,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h2>সদস্য তথ্য পরিবর্তনের ইতিহাস</h2>
 <div style="overflow:auto"><table><thead><tr><th>সময়</th><th>সদস্য</th><th>আগের নাম/শেয়ার</th><th>নতুন নাম/শেয়ার</th></tr></thead><tbody id="memberEditBody"></tbody></table></div>
 </div>
-<div class="card"><h2>সদস্যভিত্তিক বকেয়া</h2><p class="muted">হিসাব শুরু ১ জানুয়ারি ২০২৭ · প্রতি শেয়ারে মাসিক ৳১,০০০ · জমার শেষ তারিখ প্রতি মাসের ১০ তারিখ।</p><div style="overflow:auto"><table><thead><tr><th>সদস্য</th><th>বকেয়া মাস</th><th>বকেয়া টাকা</th><th>কোন মাসের বকেয়া</th></tr></thead><tbody id="overdueMembersBody"></tbody></table></div></div>
+<div class="card" id="overdueList"><h2>সদস্যভিত্তিক বকেয়া</h2><p class="muted">হিসাব শুরু ১ জানুয়ারি ২০২৭ · প্রতি শেয়ারে মাসিক ৳১,০০০ · জমার শেষ তারিখ প্রতি মাসের ১০ তারিখ।</p><div style="overflow:auto"><table><thead><tr><th>সদস্য</th><th>বকেয়া মাস</th><th>বকেয়া টাকা</th><th>কোন মাসের বকেয়া</th></tr></thead><tbody id="overdueMembersBody"></tbody></table></div></div>
 <div class="card">
 <h2>সাম্প্রতিক জমা</h2><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th>কিস্তি মাস</th><th>টাকা</th><th>অবস্থা</th><th>সংশোধন</th></tr></thead><tbody id="installBody"></tbody></table></div>
 </div>
@@ -166,5 +188,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
 </body></html>
