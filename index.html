@@ -126,7 +126,26 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <div class="stat"><b id="myOverdueCount">0</b><span>বকেয়া মাস</span></div>
 </div>
 <div class="card"><h2>আমার কিস্তির বিস্তারিত</h2><p class="muted">শুধু আপনার নিজের জমার হিসাব</p><div style="overflow:auto"><table><thead><tr><th>কিস্তির মাস</th><th>জমার তারিখ</th><th>জমার টাকা</th></tr></thead><tbody id="memberInstallmentBody"><tr><td colspan="3">লোড হচ্ছে...</td></tr></tbody></table></div></div>
+<div class="grid">
+ <div class="stat"><b id="myAdvanceTotal">৳0</b><span>আগাম জমা</span></div>
+ <div class="stat"><b id="myRemainingCommitment">৳0</b><span>আমার বাকি কিস্তির অঙ্গীকার</span></div>
+ <div class="stat"><b id="myLastPayment">—</b><span>সর্বশেষ জমার তারিখ</span></div>
+</div>
+<div class="card">
+ <h2>আমার সঞ্চয় অগ্রগতি</h2>
+ <p class="muted">৩৬ মাসের নির্ধারিত কিস্তির তুলনায় আপনার জমার অগ্রগতি</p>
+ <div style="height:12px;background:#e8edf3;border-radius:20px;overflow:hidden"><div id="myProgressBar" style="height:100%;width:0%;background:#16834a;border-radius:20px"></div></div>
+ <p id="myProgressText" class="muted">০% সম্পন্ন</p>
+</div>
+<div class="card">
+ <h2>মাসভিত্তিক কিস্তির অবস্থা</h2>
+ <p class="muted">প্রতি শেয়ারে মাসিক ৳১,০০০ · প্রতি মাসের ১–১০ তারিখের মধ্যে জমা</p>
+ <div style="overflow:auto"><table><thead><tr><th>মাস</th><th>নির্ধারিত</th><th>জমা</th><th>অবস্থা</th></tr></thead><tbody id="myMonthlyStatusBody"><tr><td colspan="4">লোড হচ্ছে...</td></tr></tbody></table></div>
+</div>
 <div class="card"><h2>সবার সম্মিলিত হিসাব</h2><div class="stats">
+   <div class="stat"><b id="globalMonthly">৳0</b><span>চলতি মাসে মোট জমা</span></div>
+   <div class="stat"><b id="globalRemainingShares">—</b><span>অবশিষ্ট শেয়ার</span></div>
+   <div class="stat"><b id="globalProgress">0%</b><span>শেয়ার পূরণের অগ্রগতি</span></div>
   <div class="stat"><b id="globalMemberCount">—</b><span>মোট সদস্য</span></div>
   <div class="stat"><b id="globalShareCount">—</b><span>মোট শেয়ার</span></div>
   <div class="stat"><b id="globalCollected">৳0</b><span>মোট জমা</span></div>
@@ -147,5 +166,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=34"></script>
+<script type="module" src="app.js?v=35"></script>
 </body></html>
