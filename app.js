@@ -16,6 +16,8 @@ const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
+const memberPhoneInput=document.getElementById("mPhone");
+if(memberPhoneInput) memberPhoneInput.addEventListener("input",()=>{const hint=document.getElementById("mLoginEmailHint");if(hint)hint.textContent=memberPhoneInput.value.trim()?"Firebase-এ Email হিসেবে ব্যবহার করুন: "+phoneLoginEmail(memberPhoneInput.value):"মোবাইল নম্বর লিখলে লগইন Email এখানে দেখাবে।";});
 function pinMonthIndex(d=new Date()){if(d.getFullYear()<2027)return 0;return(d.getFullYear()-2027)*12+d.getMonth()+1}
 function pinDueSummary(shares,list,d=new Date()){const current=pinMonthIndex(d),through=Math.min(36,Math.max(0,current-(d.getDate()<=10?1:0))),monthly=Number(shares||0)*1000,paid=new Map();for(const x of list){const n=Number(x.monthNo||0);if(n>=1&&n<=36)paid.set(n,(paid.get(n)||0)+Number(x.amount||0))}const overdue=[];for(let n=1;n<=through;n++){const remaining=Math.max(0,monthly-(paid.get(n)||0));if(remaining)overdue.push({monthNo:n,remaining})}return{overdue,overdueAmount:overdue.reduce((s,x)=>s+x.remaining,0),overdueCount:overdue.length}}
 function pinMonthName(n){const a=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];return n>=1&&n<=36?a[(n-1)%12]+" "+(2027+Math.floor((n-1)/12)):"—"}
