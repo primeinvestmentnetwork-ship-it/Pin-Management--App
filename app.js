@@ -249,6 +249,22 @@ async function loadMember(){
   $("myOverdue").textContent=money(myDue.overdueAmount);
   $("myOverdueCount").textContent=myDue.overdueCount;
   $("myShares").textContent=m.shares||0;
+   const personalTarget=Number(m.shares||0)*36000;
+   const personalPaid=list.reduce((sum,item)=>sum+Number(item.amount||0),0);
+   $("myAdvanceTotal").textContent=money(myAdvance);
+   $("myRemainingCommitment").textContent=money(Math.max(0,personalTarget-personalPaid));
+   $("myLastPayment").textContent=list[0]?.date||"—";
+   const progress=personalTarget?Math.min(100,personalPaid/personalTarget*100):0;
+   $("myProgressBar").style.width=progress.toFixed(1)+"%";
+   $("myProgressText").textContent=progress.toFixed(1)+"% সম্পন্ন · "+money(personalPaid)+" / "+money(personalTarget);
+   const monthPaid=new Map();
+   list.forEach(item=>{const n=Number(item.monthNo);if(n>=1&&n<=36)monthPaid.set(n,(monthPaid.get(n)||0)+Number(item.amount||0));});
+   $("myMonthlyStatusBody").innerHTML=Array.from({length:36},(_,idx)=>{
+     const n=idx+1,paid=monthPaid.get(n)||0,target=Number(m.shares||0)*1000;
+     const dueThrough=Math.min(36,Math.max(0,pinMonthIndex()-(new Date().getDate()<=10?1:0)));
+     const status=paid>=target?"সম্পূর্ণ":paid>0?"আংশিক":n<=dueThrough?"বকেয়া":"অপেক্ষমাণ";
+     return '<tr><td>'+esc(pinMonthName(n))+'</td><td>'+money(target)+'</td><td>'+money(paid)+'</td><td>'+status+'</td></tr>';
+   }).join("");
   $("memberNotice").textContent="মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
@@ -256,6 +272,9 @@ async function loadMember(){
     $("globalMemberCount").textContent=stats.memberCount??"—";
     $("globalShareCount").textContent=(stats.shareCount??"—")+" / 100";
     $("globalCollected").textContent=money(stats.totalCollected);
+     $("globalMonthly").textContent=money(stats.monthlyCollected);
+     $("globalRemainingShares").textContent=Math.max(0,100-Number(stats.shareCount||0));
+     $("globalProgress").textContent=Math.min(100,Math.round(Number(stats.shareCount||0)))+"%";
     $("globalExpenses").textContent=money(stats.totalExpenses);
     $("globalAssets").textContent=money(stats.totalAssets);
     $("globalFund").textContent=money(stats.remainingFund);
