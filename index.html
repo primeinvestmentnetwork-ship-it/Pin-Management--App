@@ -62,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h2>নতুন সদস্য যোগ করুন</h2>
 <input id="mName" placeholder="সদস্যের নাম">
 <input id="mPhone" placeholder="মোবাইল নম্বর">
-<div class="notice">নিরাপত্তার জন্য অ্যাপ থেকে নতুন লগইন অ্যাকাউন্ট তৈরি বন্ধ রাখা হয়েছে। আগে Firebase Authentication Console-এ সদস্যের অ্যাকাউন্ট তৈরি করুন। Email হবে মোবাইল নম্বরের PIN login email; তারপর সেখানকার UID এখানে দিন। পাসওয়ার্ড Firebase Console-এ সেট করে সদস্যকে আলাদাভাবে জানান।</div>
+<div class="notice"><b>নিরাপদে নতুন সদস্যের লগইন তৈরি (বিনামূল্যে)</b><ol><li>সদস্যের মোবাইল নম্বর লিখুন—নিচে তার Login Email স্বয়ংক্রিয়ভাবে দেখাবে।</li><li><a href="https://console.firebase.google.com/project/prime-investment-network/authentication/users" target="_blank" rel="noopener">Firebase Authentication খুলুন</a> → Add user → ওই Email ও একটি অস্থায়ী Password দিয়ে অ্যাকাউন্ট তৈরি করুন।</li><li>তৈরি হওয়া সদস্যের User UID কপি করে নিচের ঘরে দিন।</li><li>সদস্যকে Password আলাদাভাবে নিরাপদে জানান; প্রথম লগইনের পর নিজের Password পরিবর্তন করতে বলুন।</li></ol><p id="mLoginEmailHint">মোবাইল নম্বর লিখলে লগইন Email এখানে দেখাবে।</p><small>অ্যাপ নিজে Password তৈরি বা সংরক্ষণ করে না। Firebase-এর বিনামূল্যের Spark প্ল্যানেই এই পদ্ধতি ব্যবহার করা যাবে।</small></div>
 <input id="mAuthUid" placeholder="Firebase Authentication থেকে কপি করা User UID">
 <input id="mShares" type="number" min="2" max="5" placeholder="শেয়ার সংখ্যা (প্রাথমিকভাবে ২–৫)">
 <button id="addMemberBtn">সদস্য যুক্ত করুন</button>
@@ -149,5 +149,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=22"></script>
+<script type="module" src="app.js?v=23"></script>
 </body></html>
