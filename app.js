@@ -13,7 +13,10 @@ const firebaseConfig = {
   measurementId: "G-T4DSKK8XV4"
 };
 const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
-const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);\n// A separate Firebase Auth instance creates member accounts without signing out the admin.\nconst memberProvisioningApp = initializeApp(firebaseConfig, "pinMemberProvisioning");\nconst memberProvisioningAuth = getAuth(memberProvisioningApp);
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+// A separate Firebase Auth instance creates member accounts without signing out the admin.
+const memberProvisioningApp = initializeApp(firebaseConfig, "pinMemberProvisioning");
+const memberProvisioningAuth = getAuth(memberProvisioningApp);
 const $ = id => document.getElementById(id);
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 const memberPhoneInput=document.getElementById("mPhone");
@@ -117,7 +120,7 @@ $("addMemberBtn").onclick=async()=>{
   if(!currentUser||currentUser.uid!==ADMIN_UID){$("memberMsg").textContent="শুধু অ্যাডমিন নতুন সদস্য যোগ করতে পারবেন।";return;}
   const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,shares=Number($("mShares").value);
   const loginEmail=phoneLoginEmail(phone);
-  if(!name||!/^[+]?[0-9\\s-]{10,16}$/.test(phone)||password.length<10||!Number.isInteger(shares)||shares<2||shares>5){
+  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||password.length<10||!Number.isInteger(shares)||shares<2||shares>5){
     $("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ১০ অক্ষরের অস্থায়ী পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
