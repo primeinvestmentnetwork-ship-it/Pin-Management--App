@@ -239,6 +239,8 @@ async function loadMember(){
   $("memberNameTop").textContent=m.name||"সদস্য";
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+   $("myInstallmentCount").textContent=list.length;
+   $("myTotalDeposited").textContent=money(list.reduce((sum,item)=>sum+Number(item.amount||0),0));
   const currentMonth=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
   const myAdvance=list.filter(i=>Number(i.monthNo)>pinMonthIndex()).reduce((s,i)=>s+Number(i.amount||0),0);
   const myDue=pinDueSummary(m.shares,list);
