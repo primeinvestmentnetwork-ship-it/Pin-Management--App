@@ -1,6 +1,6 @@
 // Security update: member-only access to financial summaries and expenses.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -13,11 +13,11 @@ const firebaseConfig = {
   measurementId: "G-T4DSKK8XV4"
 };
 const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
-const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);\n// A separate Firebase Auth instance creates member accounts without signing out the admin.\nconst memberProvisioningApp = initializeApp(firebaseConfig, "pinMemberProvisioning");\nconst memberProvisioningAuth = getAuth(memberProvisioningApp);
 const $ = id => document.getElementById(id);
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 const memberPhoneInput=document.getElementById("mPhone");
-if(memberPhoneInput) memberPhoneInput.addEventListener("input",()=>{const hint=document.getElementById("mLoginEmailHint");if(hint)hint.textContent=memberPhoneInput.value.trim()?"Firebase-এ Email হিসেবে ব্যবহার করুন: "+phoneLoginEmail(memberPhoneInput.value):"মোবাইল নম্বর লিখলে লগইন Email এখানে দেখাবে।";});
+if(memberPhoneInput) memberPhoneInput.addEventListener("input",()=>{const hint=document.getElementById("mLoginEmailHint");if(hint)hint.textContent=memberPhoneInput.value.trim()?"সদস্যের লগইন আইডি: "+phoneLoginEmail(memberPhoneInput.value):"মোবাইল নম্বর লিখলে লগইন আইডি এখানে দেখাবে।";});
 function pinMonthIndex(d=new Date()){if(d.getFullYear()<2027)return 0;return(d.getFullYear()-2027)*12+d.getMonth()+1}
 function pinDueSummary(shares,list,d=new Date()){const current=pinMonthIndex(d),through=Math.min(36,Math.max(0,current-(d.getDate()<=10?1:0))),monthly=Number(shares||0)*1000,paid=new Map();for(const x of list){const n=Number(x.monthNo||0);if(n>=1&&n<=36)paid.set(n,(paid.get(n)||0)+Number(x.amount||0))}const overdue=[];for(let n=1;n<=through;n++){const remaining=Math.max(0,monthly-(paid.get(n)||0));if(remaining)overdue.push({monthNo:n,remaining})}return{overdue,overdueAmount:overdue.reduce((s,x)=>s+x.remaining,0),overdueCount:overdue.length}}
 function pinMonthName(n){const a=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];return n>=1&&n<=36?a[(n-1)%12]+" "+(2027+Math.floor((n-1)/12)):"—"}
@@ -114,22 +114,29 @@ $("addAssetBtn").onclick=async()=>{
   catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addMemberBtn").onclick=async()=>{
-  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),authUid=$("mAuthUid").value.trim(),shares=Number($("mShares").value);
+  if(!currentUser||currentUser.uid!==ADMIN_UID){$("memberMsg").textContent="শুধু অ্যাডমিন নতুন সদস্য যোগ করতে পারবেন।";return;}
+  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,shares=Number($("mShares").value);
   const loginEmail=phoneLoginEmail(phone);
-  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||!/^[-a-zA-Z0-9]{20,128}$/.test(authUid)||!Number.isInteger(shares)||shares<2||shares>5){
-    $("memberMsg").textContent="নাম, সঠিক মোবাইল, Firebase Auth UID এবং ২–৫ শেয়ার দিন।";return;
+  if(!name||!/^[+]?[0-9\\s-]{10,16}$/.test(phone)||password.length<10||!Number.isInteger(shares)||shares<2||shares>5){
+    $("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ১০ অক্ষরের অস্থায়ী পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
   if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
-  if(members.some(m=>m.authUid===authUid)){$("memberMsg").textContent="এই Firebase UID আগে থেকেই নিবন্ধিত।";return;}
   try{
     $("addMemberBtn").disabled=true;
-    $("memberMsg").textContent="সদস্যের তথ্য নিরাপদভাবে যুক্ত হচ্ছে...";
+    $("memberMsg").textContent="নতুন লগইন অ্যাকাউন্ট তৈরি হচ্ছে...";
+    const credential=await createUserWithEmailAndPassword(memberProvisioningAuth,loginEmail,password);
+    const authUid=credential.user.uid;
+    await signOut(memberProvisioningAuth);
+    $("memberMsg").textContent="লগইন তৈরি হয়েছে; সদস্যের তথ্য সংরক্ষণ হচ্ছে...";
     const memberRef=doc(collection(db,"members")); const batch=writeBatch(db); batch.set(memberRef,{name,phone,authUid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid}); batch.set(doc(db,"memberAccess",authUid),{memberId:memberRef.id,authUid,createdAt:serverTimestamp(),createdBy:currentUser.uid}); await batch.commit();
-    $("memberMsg").textContent="সদস্য যুক্ত হয়েছে। লগইন আইডি হবে: "+loginEmail+" । সদস্যকে পাসওয়ার্ড আলাদাভাবে নিরাপদে দিন।";
-    ["mName","mPhone","mAuthUid","mShares"].forEach(id=>$(id).value="");
+    $("memberMsg").textContent="সদস্য সফলভাবে যুক্ত হয়েছে। লগইন: "+phone+" | অস্থায়ী পাসওয়ার্ডটি সদস্যকে নিরাপদে দিন। প্রথম লগইনের পর পাসওয়ার্ড পরিবর্তন করতে বলুন।";
+    ["mName","mPhone","mPassword","mShares"].forEach(id=>$(id).value="");
     await loadAdmin();
-  }catch(e){$("memberMsg").textContent="সদস্য যুক্ত হয়নি: "+friendly(e);}
+  }catch(e){
+    try{await signOut(memberProvisioningAuth);}catch(_){}
+    $("memberMsg").textContent="সদস্য যুক্ত হয়নি: "+friendly(e)+(e?.code==="auth/email-already-in-use"?" এই মোবাইলের লগইন আগে থেকেই তৈরি আছে।":"");
+  }
   finally{$("addMemberBtn").disabled=false;}
 };
 // Members can change their own password after verifying the current password.
