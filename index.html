@@ -84,7 +84,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 
 <input id="expenseNote" placeholder="বিবরণ / ভাউচার নম্বর">
 <button id="addExpenseBtn">ব্যয় সংরক্ষণ করুন</button><div id="expenseMsg" class="muted"></div>
-<h3>ব্যয়ের তালিকা</h3><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>খাত</th><th>বিবরণ</th><th>টাকা</th></tr></thead><tbody id="expenseBody"></tbody></table></div>
+<h3>ব্যয়ের তালিকা</h3><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>খাত</th><th>বিবরণ</th><th>টাকা</th><th>সংশোধন</th></tr></thead><tbody id="expenseBody"></tbody></table></div>
 </div>
 <div class="card">
 <h2>সম্পদ ক্রয় এন্ট্রি</h2>
@@ -93,7 +93,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 
 <input id="assetNote" placeholder="বিবরণ / রসিদ নম্বর">
 <button id="addAssetBtn">সম্পদ সংরক্ষণ করুন</button><div id="assetMsg" class="muted"></div>
-<h3>সম্পদের তালিকা</h3><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সম্পদ</th><th>বিবরণ</th><th>মূল্য</th></tr></thead><tbody id="assetBody"></tbody></table></div>
+<h3>সম্পদের তালিকা</h3><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সম্পদ</th><th>বিবরণ</th><th>মূল্য</th><th>সংশোধন</th></tr></thead><tbody id="assetBody"></tbody></table></div>
 <p class="muted">অবশিষ্ট তহবিল = মোট কিস্তি জমা − মোট ব্যয় − সম্পদ ক্রয়। এটি আনুমানিক হিসাব, ব্যাংক স্টেটমেন্টের বিকল্প নয়। কিস্তির জমা মূলধন; একে মুনাফা হিসেবে গণ্য করা যাবে না.</p>
 </div>
 <div class="card">
@@ -115,7 +115,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </div>
 <div class="card"><h2>সদস্যভিত্তিক বকেয়া</h2><p class="muted">হিসাব শুরু ১ জানুয়ারি ২০২৭ · প্রতি শেয়ারে মাসিক ৳১,০০০ · জমার শেষ তারিখ প্রতি মাসের ১০ তারিখ।</p><div style="overflow:auto"><table><thead><tr><th>সদস্য</th><th>বকেয়া মাস</th><th>বকেয়া টাকা</th><th>কোন মাসের বকেয়া</th></tr></thead><tbody id="overdueMembersBody"></tbody></table></div></div>
 <div class="card">
-<h2>সাম্প্রতিক জমা</h2><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th>কিস্তি মাস</th><th>টাকা</th><th>অবস্থা</th></tr></thead><tbody id="installBody"></tbody></table></div>
+<h2>সাম্প্রতিক জমা</h2><div style="overflow:auto"><table><thead><tr><th>তারিখ</th><th>সদস্য</th><th>কিস্তি মাস</th><th>টাকা</th><th>অবস্থা</th><th>সংশোধন</th></tr></thead><tbody id="installBody"></tbody></table></div>
 </div>
 </div>
 <div id="memberView" class="hidden">
@@ -145,5 +145,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=29"></script>
+<script type="module" src="app.js?v=30"></script>
 </body></html>
