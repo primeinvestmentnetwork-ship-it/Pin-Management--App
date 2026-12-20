@@ -122,7 +122,7 @@ $("addMemberBtn").onclick=async()=>{
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
   if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
-  let newAuthUser=null;
+  let newAuthUser=null, memberCommitted=false;
   try{
     $("addMemberBtn").disabled=true;
     $("memberMsg").textContent="নতুন সদস্যের লগইন তৈরি হচ্ছে...";
@@ -132,11 +132,12 @@ $("addMemberBtn").onclick=async()=>{
     batch.set(memberRef,{name,phone,authUid:newAuthUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     batch.set(doc(db,"memberAccess",newAuthUser.uid),{memberId:memberRef.id,authUid:newAuthUser.uid,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     await batch.commit();
+    memberCommitted=true;
     $("memberMsg").textContent="সদস্য যুক্ত হয়েছে। এখন সদস্য মোবাইল নম্বর ও দেওয়া পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।";
     ["mName","mPhone","mPassword","mShares"].forEach(id=>$(id).value="");
     await loadAdmin();
   }catch(e){
-    if(newAuthUser){try{await deleteUser(newAuthUser);}catch(cleanupError){console.error("Could not remove unused Auth account",cleanupError);}}
+    if(newAuthUser&&!memberCommitted){try{await deleteUser(newAuthUser);}catch(cleanupError){console.error("Could not remove unused Auth account",cleanupError);}}
     $("memberMsg").textContent="সদস্য যুক্ত হয়নি: "+friendly(e);
   }finally{$("addMemberBtn").disabled=false;}
 };
