@@ -117,7 +117,7 @@ service cloud.firestore {
         && request.resource.data.shares is int
         && request.resource.data.shares >= 2
         && request.resource.data.shares <= 5;
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     match /installments/{id} {
@@ -137,7 +137,7 @@ service cloud.firestore {
         && request.resource.data.memberId is string
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     match /expenses/{id} {
@@ -193,7 +193,7 @@ service cloud.firestore {
         && request.resource.data.totalAssets is number
         && request.resource.data.remainingFund is number
         && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     // Settings are not used by the current app; deny access until needed.
