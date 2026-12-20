@@ -113,7 +113,8 @@ function renderMemberAccount(){
   body.innerHTML=rows.map(i=>`<tr><td>${esc(i.date||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${esc(i.note||"")}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("")||'<tr><td colspan="5">এই সদস্যের কোনো জমার রেকর্ড নেই।</td></tr>';
 }
 $("memberAccountSelect").onchange=renderMemberAccount;
-\n// Admin-only edit controls for existing financial records.
+
+// Admin-only edit controls for existing financial records.
 window.editPinRecord=async(kind,id)=>{
   if(!currentUser||currentUser.uid!==ADMIN_UID){alert("শুধু অ্যাডমিন এডিট করতে পারবেন।");return;}
   const sets={installment:installments,expense:expenses,asset:assets};
