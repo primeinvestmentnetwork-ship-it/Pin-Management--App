@@ -1,5 +1,5 @@
-const CACHE="pin-v24";
-const FILES=["./","./index.html","./app.js?v=28","./manifest.json"];
+const CACHE="pin-v25";
+const FILES=["./","./index.html","./app.js?v=29","./manifest.json"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("pin-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
