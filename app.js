@@ -1,6 +1,6 @@
 // Security update: member-only access to financial summaries and expenses.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, deleteUser, setPersistence, inMemoryPersistence, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, doc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -14,9 +14,6 @@ const firebaseConfig = {
 };
 const ADMIN_UID = "phHGbTpbDudij9pV3YTUx1Gf0c72";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
-// A separate in-memory Auth instance creates member accounts without signing the admin out.
-const memberCreatorApp = initializeApp(firebaseConfig, "pinMemberCreator");
-const memberCreatorAuth = getAuth(memberCreatorApp);
 const $ = id => document.getElementById(id);
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 function pinMonthIndex(d=new Date()){if(d.getFullYear()<2027)return 0;return(d.getFullYear()-2027)*12+d.getMonth()+1}
@@ -110,43 +107,23 @@ $("addAssetBtn").onclick=async()=>{
   catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addMemberBtn").onclick=async()=>{
-  const name=$("mName").value.trim(),phone=$("mPhone").value.trim();
-  const password=$("mPassword").value,confirm=$("mPasswordConfirm").value;
-  const shares=Number($("mShares").value),loginEmail=phoneLoginEmail(phone);
-  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||!Number.isInteger(shares)||shares<2||shares>5){
-    $("memberMsg").textContent="সঠিক নাম, মোবাইল নম্বর এবং ২–৫ শেয়ার দিন।";return;
-  }
-  if(password.length<10||password!==confirm){
-    $("memberMsg").textContent="পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন এবং দুই ঘরে একই লিখুন।";return;
+  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),authUid=$("mAuthUid").value.trim(),shares=Number($("mShares").value);
+  const loginEmail=phoneLoginEmail(phone);
+  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||!/^[-a-zA-Z0-9]{20,128}$/.test(authUid)||!Number.isInteger(shares)||shares<2||shares>5){
+    $("memberMsg").textContent="নাম, সঠিক মোবাইল, Firebase Auth UID এবং ২–৫ শেয়ার দিন।";return;
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
   if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
-  let createdUser=null;
+  if(members.some(m=>m.authUid===authUid)){$("memberMsg").textContent="এই Firebase UID আগে থেকেই নিবন্ধিত।";return;}
   try{
     $("addMemberBtn").disabled=true;
-    $("memberMsg").textContent="নতুন লগইন অ্যাকাউন্ট তৈরি হচ্ছে...";
-    await setPersistence(memberCreatorAuth,inMemoryPersistence);
-    const credential=await createUserWithEmailAndPassword(memberCreatorAuth,loginEmail,password);
-    createdUser=credential.user;
-    const authUid=createdUser.uid;
-    const memberRef=doc(collection(db,"members")),batch=writeBatch(db);
-    batch.set(memberRef,{name,phone,authUid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
-    batch.set(doc(db,"memberAccess",authUid),{memberId:memberRef.id,authUid,createdAt:serverTimestamp(),createdBy:currentUser.uid});
-    await batch.commit();
-    await signOut(memberCreatorAuth).catch(()=>{});
-    createdUser=null;
-    $("memberMsg").textContent="সদস্যের অ্যাকাউন্ট তৈরি ও তথ্য সংরক্ষণ হয়েছে। লগইন: "+phone+" । সদস্যকে পাসওয়ার্ডটি নিরাপদে জানান; প্রথম লগইনের পর পরিবর্তন করতে বলুন।";
-    ["mName","mPhone","mPassword","mPasswordConfirm","mShares"].forEach(id=>$(id).value="");
+    $("memberMsg").textContent="সদস্যের তথ্য নিরাপদভাবে যুক্ত হচ্ছে...";
+    const memberRef=doc(collection(db,"members")); const batch=writeBatch(db); batch.set(memberRef,{name,phone,authUid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid}); batch.set(doc(db,"memberAccess",authUid),{memberId:memberRef.id,authUid,createdAt:serverTimestamp(),createdBy:currentUser.uid}); await batch.commit();
+    $("memberMsg").textContent="সদস্য যুক্ত হয়েছে। লগইন আইডি হবে: "+loginEmail+" । সদস্যকে পাসওয়ার্ড আলাদাভাবে নিরাপদে দিন।";
+    ["mName","mPhone","mAuthUid","mShares"].forEach(id=>$(id).value="");
     await loadAdmin();
-  }catch(e){
-    let cleanupNote="";
-    if(createdUser){
-      try{await deleteUser(createdUser);cleanupNote=" তৈরি হওয়া অসম্পূর্ণ অ্যাকাউন্টটি মুছে দেওয়া হয়েছে।";}
-      catch(cleanupError){cleanupNote=" তবে Authentication-এ একটি অসম্পূর্ণ অ্যাকাউন্ট রয়ে যেতে পারে; UID: "+createdUser.uid;}
-    }
-    await signOut(memberCreatorAuth).catch(()=>{});
-    $("memberMsg").textContent="সদস্য যুক্ত হয়নি: "+friendly(e)+"।"+cleanupNote;
-  }finally{$("addMemberBtn").disabled=false;}
+  }catch(e){$("memberMsg").textContent="সদস্য যুক্ত হয়নি: "+friendly(e);}
+  finally{$("addMemberBtn").disabled=false;}
 };
 // Members can change their own password after verifying the current password.
 $("changePasswordBtn").onclick=async()=>{
