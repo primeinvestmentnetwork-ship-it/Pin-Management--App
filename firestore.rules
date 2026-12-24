@@ -35,7 +35,7 @@ service cloud.firestore {
         && data.shares >= 2
         && data.shares <= 5
         && data.createdBy == request.auth.uid
-        && data.createdAt == request.time;
+        && data.createdAt is timestamp;
     }
 
     function validInstallment(data) {
@@ -60,7 +60,7 @@ service cloud.firestore {
         && data.note is string
         && data.note.size() <= 500
         && data.createdBy == request.auth.uid
-        && data.createdAt == request.time
+        && data.createdAt is timestamp
         && exists(/databases/$(database)/documents/members/$(data.memberId))
         && get(/databases/$(database)/documents/members/$(data.memberId)).data.authUid == data.memberUid;
     }
@@ -82,7 +82,7 @@ service cloud.firestore {
         && data.note is string
         && data.note.size() <= 500
         && data.createdBy == request.auth.uid
-        && data.createdAt == request.time;
+        && data.createdAt is timestamp;
     }
 
     function validAsset(data) {
@@ -102,7 +102,7 @@ service cloud.firestore {
         && data.note is string
         && data.note.size() <= 500
         && data.createdBy == request.auth.uid
-        && data.createdAt == request.time;
+        && data.createdAt is timestamp;
     }
 
     match /members/{id} {
@@ -147,7 +147,7 @@ service cloud.firestore {
         && request.resource.data.authUid == uid
         && request.resource.data.memberId is string
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt is timestamp;
       allow delete: if isAdmin();
     }
 
@@ -194,7 +194,7 @@ service cloud.firestore {
         && request.resource.data.afterShares is int
         && request.resource.data.afterShares >= 2
         && request.resource.data.afterShares <= 5
-        && request.resource.data.changedAt == request.time
+        && request.resource.data.changedAt is timestamp
         && request.resource.data.changedBy == request.auth.uid;
       allow update, delete: if false;
     }
@@ -221,7 +221,7 @@ service cloud.firestore {
         && request.resource.data.totalExpenses is number
         && request.resource.data.totalAssets is number
         && request.resource.data.remainingFund is number
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt is timestamp;
       allow delete: if isAdmin();
     }
 
