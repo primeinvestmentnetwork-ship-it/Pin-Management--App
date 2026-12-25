@@ -30,7 +30,7 @@ const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestor
 const provisioningApp = initializeApp(firebaseConfig, "pinMemberProvisioning");
 const provisioningAuth = getAuth(provisioningApp);
 const $ = id => document.getElementById(id);
-function memberCode(id){const value=String(id||"").toUpperCase();return value.startsWith("PIN-")?value:"PIN-"+value;}
+function memberCode(m){const value=String(m?.displayId||m?.id||"").toUpperCase();return value.startsWith("PIN")?value:"PIN"+value.replace(/^PIN-/,"");}
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 function pinMonthIndex(d=new Date()){if(d.getFullYear()<2027)return 0;return(d.getFullYear()-2027)*12+d.getMonth()+1}
 function pinDueSummary(shares,list,d=new Date()){const current=pinMonthIndex(d),through=Math.min(36,Math.max(0,current-(d.getDate()<=10?1:0))),monthly=Number(shares||0)*1000,paid=new Map();for(const x of list){const n=Number(x.monthNo||0);if(n>=1&&n<=36)paid.set(n,(paid.get(n)||0)+Number(x.amount||0))}const overdue=[];for(let n=1;n<=through;n++){const remaining=Math.max(0,monthly-(paid.get(n)||0));if(remaining)overdue.push({monthNo:n,remaining})}return{overdue,overdueAmount:overdue.reduce((s,x)=>s+x.remaining,0),overdueCount:overdue.length}}
@@ -112,7 +112,7 @@ async function loadAdmin(){
 
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="expense" data-id="${x.id}">এডিট</button></td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="asset" data-id="${x.id}">এডিট</button></td></tr>`).join("");
-  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name||"")}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc(memberCode(m.id))}</td></tr>`).join("");
+  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name||"")}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc(memberCode(m))}</td></tr>`).join("");
    const searchBox=$("memberSearch");
    if(searchBox && searchBox.value){const term=searchBox.value.trim().toLocaleLowerCase();$("membersBody").querySelectorAll("tr").forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(term);});}
 
@@ -199,7 +199,7 @@ $("addMemberBtn").onclick=async()=>{
     const credential=await createUserWithEmailAndPassword(provisioningAuth,loginEmail,password);
     newAuthUser=credential.user;
     const memberRef=doc(db,"members",manualId); const batch=writeBatch(db);
-    batch.set(memberRef,{name,phone,authUid:newAuthUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+    batch.set(memberRef,{name,phone,authUid:newAuthUser.uid,shares,displayId:manualId,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     batch.set(doc(db,"memberAccess",newAuthUser.uid),{memberId:memberRef.id,authUid:newAuthUser.uid,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     await batch.commit();
     memberCommitted=true;
@@ -232,26 +232,28 @@ $("changePasswordBtn").onclick=async()=>{
 $("editMemberSelect").onchange=()=>{
   const m=members.find(x=>x.id===$("editMemberSelect").value);
   $("editMemberName").value=m?.name||"";
+  $("editMemberDisplayId").value=m?String(m.displayId||m.id).toUpperCase():"";
   $("editMemberShares").value=m?.shares??"";
   $("editMemberPhone").value=m?.phone||"";
   $("editMemberMsg").textContent="";
 };
 $("saveMemberEditBtn").onclick=async()=>{
   const m=members.find(x=>x.id===$("editMemberSelect").value);
-  const name=$("editMemberName").value.trim(), shares=Number($("editMemberShares").value);
+  const name=$("editMemberName").value.trim(), shares=Number($("editMemberShares").value), displayId=$("editMemberDisplayId").value.trim().toUpperCase();
   if(!m){$("editMemberMsg").textContent="আগে সদস্য নির্বাচন করুন।";return;}
-  if(!name||name.length>120||!Number.isInteger(shares)||shares<2||shares>5){$("editMemberMsg").textContent="সঠিক নাম এবং ২–৫ শেয়ার দিন।";return;}
+  if(!name||name.length>120||! /^[A-Z0-9-]{3,30}$/.test(displayId)||!Number.isInteger(shares)||shares<2||shares>5){$("editMemberMsg").textContent="সঠিক নাম, Member ID (৩–৩০ অক্ষর) এবং ২–৫ শেয়ার দিন।";return;}
+  if(members.some(x=>x.id!==m.id&&String(x.displayId||x.id).toUpperCase()===displayId)){$("editMemberMsg").textContent="এই Member ID অন্য সদস্যের নামে আছে।";return;}
   const otherShares=members.filter(x=>x.id!==m.id).reduce((s,x)=>s+Number(x.shares||0),0);
   if(otherShares+shares>100){$("editMemberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
-  if(name===m.name && shares===Number(m.shares)){$("editMemberMsg").textContent="কোনো পরিবর্তন করা হয়নি।";return;}
+  if(name===m.name && shares===Number(m.shares) && displayId===String(m.displayId||m.id).toUpperCase()){$("editMemberMsg").textContent="কোনো পরিবর্তন করা হয়নি।";return;}
   try{
     $("saveMemberEditBtn").disabled=true;
     const batch=writeBatch(db), memberRef=doc(db,"members",m.id), logRef=doc(collection(db,"memberEdits"));
-    batch.update(memberRef,{name,shares});
-    batch.set(logRef,{memberId:m.id,memberName:name,beforeName:m.name,afterName:name,beforeShares:Number(m.shares),afterShares:shares,changedAt:serverTimestamp(),changedBy:currentUser.uid});
+    batch.update(memberRef,{name,shares,displayId});
+    batch.set(logRef,{memberId:m.id,memberName:name,beforeName:m.name,afterName:name,beforeShares:Number(m.shares),afterShares:shares,beforeDisplayId:String(m.displayId||m.id),afterDisplayId:displayId,changedAt:serverTimestamp(),changedBy:currentUser.uid});
     await batch.commit();
     $("editMemberMsg").textContent="সদস্যের তথ্য পরিবর্তন ও ইতিহাস সংরক্ষিত হয়েছে।";
-    await loadAdmin(); $("editMemberSelect").value=m.id; $("editMemberName").value=name; $("editMemberShares").value=shares;
+    await loadAdmin(); $("editMemberSelect").value=m.id; $("editMemberName").value=name; $("editMemberDisplayId").value=displayId; $("editMemberShares").value=shares;
   }catch(e){$("editMemberMsg").textContent="পরিবর্তন হয়নি: "+friendly(e);}
   finally{$("saveMemberEditBtn").disabled=false;}
 };
@@ -265,7 +267,7 @@ async function loadMember(){
   const q= query(collection(db,"members"),where("authUid","==",currentUser.uid)), snap=await getDocs(q);
   if(snap.empty){$("memberNameTop").textContent="সদস্য রেকর্ড পাওয়া যায়নি";$("memberNotice").textContent="পুরোনো সদস্যের তথ্য রিসেট করা হয়েছে। নতুন সদস্য হিসেবে যুক্ত হতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।";return;}
   const m={id:snap.docs[0].id,...snap.docs[0].data()};
-  $("memberNameTop").textContent=(m.name||"সদস্য")+" · "+memberCode(m.id);
+  $("memberNameTop").textContent=(m.name||"সদস্য")+" · "+memberCode(m);
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
    const paidMonths=[...new Set(list.map(item=>Number(item.monthNo)).filter(n=>n>=1&&n<=36))];
