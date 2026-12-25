@@ -84,7 +84,7 @@ async function loadAdmin(){
   const [ms,is,es,as]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets"))]);
   members=ms.docs.map(d=>({id:d.id,...d.data()}));
   // Correct the two legacy member serial IDs requested by the administrator.
-  const shakhawat=members.find(m=>String(m.name||"").trim().toLowerCase().replace(/^md\\.?\\s*/,"")==="shakhawat hossain");
+  const shakhawat=members.find(m=>{const n=String(m.name||"").trim().toLowerCase();return n==="shakhawat hossain"||n==="md shakhawat hossain"||n==="md. shakhawat hossain";});
   const abdus=members.find(m=>String(m.name||"").trim().toLowerCase()==="abdus samad mollah");
   if(shakhawat&&abdus&&String(shakhawat.displayId||"").toUpperCase()==="PIN1002"&&String(abdus.displayId||"").toUpperCase()==="PIN1001"){
     const tempId="PINTEMP"+Date.now().toString().slice(-8);
