@@ -30,7 +30,7 @@ const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestor
 const provisioningApp = initializeApp(firebaseConfig, "pinMemberProvisioning");
 const provisioningAuth = getAuth(provisioningApp);
 const $ = id => document.getElementById(id);
-function memberCode(id){return "PIN-"+String(id||"").toUpperCase();}
+function memberCode(id){const value=String(id||"").toUpperCase();return value.startsWith("PIN-")?value:"PIN-"+value;}
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 function pinMonthIndex(d=new Date()){if(d.getFullYear()<2027)return 0;return(d.getFullYear()-2027)*12+d.getMonth()+1}
 function pinDueSummary(shares,list,d=new Date()){const current=pinMonthIndex(d),through=Math.min(36,Math.max(0,current-(d.getDate()<=10?1:0))),monthly=Number(shares||0)*1000,paid=new Map();for(const x of list){const n=Number(x.monthNo||0);if(n>=1&&n<=36)paid.set(n,(paid.get(n)||0)+Number(x.amount||0))}const overdue=[];for(let n=1;n<=through;n++){const remaining=Math.max(0,monthly-(paid.get(n)||0));if(remaining)overdue.push({monthNo:n,remaining})}return{overdue,overdueAmount:overdue.reduce((s,x)=>s+x.remaining,0),overdueCount:overdue.length}}
@@ -184,26 +184,27 @@ $("addAssetBtn").onclick=async()=>{
   catch(e){$("assetMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 $("addMemberBtn").onclick=async()=>{
-  const name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,shares=Number($("mShares").value);
+  const manualId=$("mMemberCode").value.trim().toUpperCase(),name=$("mName").value.trim(),phone=$("mPhone").value.trim(),password=$("mPassword").value,shares=Number($("mShares").value);
   const loginEmail=phoneLoginEmail(phone);
-  if(!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||password.length<6||!Number.isInteger(shares)||shares<2||shares>5){
-    $("memberMsg").textContent="নাম, সঠিক মোবাইল, কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;
+  if(!/^[A-Z0-9-]{3,30}$/.test(manualId)||!name||!/^[+]?[0-9\s-]{10,16}$/.test(phone)||password.length<6||!Number.isInteger(shares)||shares<2||shares>5){
+    $("memberMsg").textContent="সদস্য আইডি (যেমন PIN-0001), নাম, সঠিক মোবাইল, কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড এবং ২–৫ শেয়ার দিন।";return;
   }
   if(members.reduce((s,m)=>s+Number(m.shares||0),0)+shares>100){$("memberMsg").textContent="মোট শেয়ার ১০০ অতিক্রম করতে পারবে না।";return;}
   if(members.some(m=>phoneLoginEmail(m.phone)===loginEmail)){$("memberMsg").textContent="এই মোবাইল নম্বর আগে নিবন্ধিত আছে।";return;}
+  if(members.some(m=>String(m.id).toUpperCase()===manualId)){$("memberMsg").textContent="এই সদস্য আইডি আগে ব্যবহার হয়েছে। অন্য আইডি দিন।";return;}
   let newAuthUser=null, memberCommitted=false;
   try{
     $("addMemberBtn").disabled=true;
     $("memberMsg").textContent="নতুন সদস্যের লগইন তৈরি হচ্ছে...";
     const credential=await createUserWithEmailAndPassword(provisioningAuth,loginEmail,password);
     newAuthUser=credential.user;
-    const memberRef=doc(collection(db,"members")); const batch=writeBatch(db);
+    const memberRef=doc(db,"members",manualId); const batch=writeBatch(db);
     batch.set(memberRef,{name,phone,authUid:newAuthUser.uid,shares,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     batch.set(doc(db,"memberAccess",newAuthUser.uid),{memberId:memberRef.id,authUid:newAuthUser.uid,createdAt:serverTimestamp(),createdBy:currentUser.uid});
     await batch.commit();
     memberCommitted=true;
     $("memberMsg").textContent="সদস্য যুক্ত হয়েছে। এখন সদস্য মোবাইল নম্বর ও দেওয়া পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।";
-    ["mName","mPhone","mPassword","mShares"].forEach(id=>$(id).value="");
+    ["mMemberCode","mName","mPhone","mPassword","mShares"].forEach(id=>$(id).value="");
     await loadAdmin();
   }catch(e){
     if(newAuthUser&&!memberCommitted){try{await deleteUser(newAuthUser);}catch(cleanupError){console.error("Could not remove unused Auth account",cleanupError);}}
