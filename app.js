@@ -30,6 +30,7 @@ const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestor
 const provisioningApp = initializeApp(firebaseConfig, "pinMemberProvisioning");
 const provisioningAuth = getAuth(provisioningApp);
 const $ = id => document.getElementById(id);
+function memberCode(id){return "PIN-"+String(id||"").toUpperCase();}
 function phoneLoginEmail(phone){let p=String(phone||"").replace(/\D/g,"");if(p.startsWith("880"))p="0"+p.slice(3);if(p.length===10&&p.startsWith("1"))p="0"+p;return p+"@pin-login.invalid";}
 function pinMonthIndex(d=new Date()){if(d.getFullYear()<2027)return 0;return(d.getFullYear()-2027)*12+d.getMonth()+1}
 function pinDueSummary(shares,list,d=new Date()){const current=pinMonthIndex(d),through=Math.min(36,Math.max(0,current-(d.getDate()<=10?1:0))),monthly=Number(shares||0)*1000,paid=new Map();for(const x of list){const n=Number(x.monthNo||0);if(n>=1&&n<=36)paid.set(n,(paid.get(n)||0)+Number(x.amount||0))}const overdue=[];for(let n=1;n<=through;n++){const remaining=Math.max(0,monthly-(paid.get(n)||0));if(remaining)overdue.push({monthNo:n,remaining})}return{overdue,overdueAmount:overdue.reduce((s,x)=>s+x.remaining,0),overdueCount:overdue.length}}
@@ -111,7 +112,7 @@ async function loadAdmin(){
 
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="expense" data-id="${x.id}">এডিট</button></td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="asset" data-id="${x.id}">এডিট</button></td></tr>`).join("");
-  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc((m.authUid||"").slice(0,8))}…</td></tr>`).join("");
+  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(memberCode(m.id))}</td><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td></tr>`).join("");
    const searchBox=$("memberSearch");
    if(searchBox && searchBox.value){const term=searchBox.value.trim().toLocaleLowerCase();$("membersBody").querySelectorAll("tr").forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(term);});}
 
@@ -263,7 +264,7 @@ async function loadMember(){
   const q= query(collection(db,"members"),where("authUid","==",currentUser.uid)), snap=await getDocs(q);
   if(snap.empty){$("memberNameTop").textContent="সদস্য রেকর্ড পাওয়া যায়নি";$("memberNotice").textContent="পুরোনো সদস্যের তথ্য রিসেট করা হয়েছে। নতুন সদস্য হিসেবে যুক্ত হতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।";return;}
   const m={id:snap.docs[0].id,...snap.docs[0].data()};
-  $("memberNameTop").textContent=m.name||"সদস্য";
+  $("memberNameTop").textContent=(m.name||"সদস্য")+" · "+memberCode(m.id);
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
    const paidMonths=[...new Set(list.map(item=>Number(item.monthNo)).filter(n=>n>=1&&n<=36))];
@@ -292,7 +293,7 @@ async function loadMember(){
      const status=paid>=target?"সম্পূর্ণ":paid>0?"আংশিক":n<=dueThrough?"বকেয়া":"অপেক্ষমাণ";
      return '<tr><td>'+esc(pinMonthName(n))+'</td><td>'+money(target)+'</td><td>'+money(paid)+'</td><td>'+status+'</td></tr>';
    }).join("");
-  $("memberNotice").textContent="মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
+  $("memberNotice").textContent="সদস্য আইডি: "+memberCode(m.id)+" | মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
     const stats=statsSnap.data();
