@@ -86,11 +86,11 @@ async function loadAdmin(){
   // Member access records are created securely when an admin adds a member.
   // Do not provision them during dashboard loading; legacy rules/data must not block admin reporting.
   installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
-  try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
+  try{const logs=await getDocs(collection(db,"memberEdits"));$("memberEditBody").innerHTML=logs.docs.map(d=>d.data()).sort((x,y)=>(y.changedAt?.seconds||0)-(x.changedAt?.seconds||0)).slice(0,30).map(x=>`<tr><td>${x.changedAt?.toDate?esc(x.changedAt.toDate().toLocaleString("bn-BD")):"—"}</td><td>${esc(x.afterDisplayId||x.beforeDisplayId||"—")}</td><td>${esc(x.memberName)}</td><td>${esc(x.beforeName)} / ${x.beforeShares}</td><td>${esc(x.afterName)} / ${x.afterShares}</td></tr>`).join("");}catch(e){$("memberEditBody").innerHTML="<tr><td colspan=\"4\">পরিবর্তনের ইতিহাস দেখতে নতুন Firestore Rules প্রকাশ করতে হবে।</td></tr>";}
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
   const dueRows=members.map(m=>({m,...pinDueSummary(m.shares,installments.filter(i=>i.memberId===m.id))})).filter(x=>x.overdueAmount>0);
   $("overdueTotal").textContent=money(dueRows.reduce((s,x)=>s+x.overdueAmount,0));
-  $("overdueMembersBody").innerHTML=dueRows.map(x=>`<tr><td>${esc(memberCode(x.m))}</td><td>${esc(x.m.name)}</td><td>${x.overdueCount}</td><td>${money(x.overdueAmount)}</td><td>${x.overdue.map(v=>pinMonthName(v.monthNo)).join(", ")}</td></tr>`).join("")||'<tr><td colspan="4">এখনো কোনো বকেয়া নেই।</td></tr>';
+  $("overdueMembersBody").innerHTML=dueRows.map(x=>`<tr><td>${esc(memberCode(x.m))}</td><td>${esc(x.m.name)}</td><td>${x.overdueCount}</td><td>${money(x.overdueAmount)}</td><td>${x.overdue.map(v=>pinMonthName(v.monthNo)).join(", ")}</td></tr>`).join("")||'<tr><td colspan="5">এখনো কোনো বকেয়া নেই।</td></tr>';
   const now=new Date(), ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
   const currentInstallmentMonth=pinMonthIndex(now);
   const monthTotal=installments.filter(i=>Number(i.monthNo)===currentInstallmentMonth).reduce((s,i)=>s+Number(i.amount||0),0);
@@ -117,7 +117,7 @@ async function loadAdmin(){
    if(searchBox && searchBox.value){const term=searchBox.value.trim().toLocaleLowerCase();$("membersBody").querySelectorAll("tr").forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(term);});}
 
   $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(memberCode(m))} · ${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
-  $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
+  $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(memberCode(m))} · ${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${(()=>{const m=members.find(x=>x.id===i.memberId);return m?esc(memberCode(m)+" · "+(m.name||"")):esc(i.memberName||"")})()}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("");
   $("memberAccountSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   renderMemberAccount();
