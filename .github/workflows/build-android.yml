@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
@@ -43,10 +44,10 @@ jobs:
         run: npx cap sync android
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - name: Upload debug APK
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: PIN-Management-debug-APK
+          name: PIN-Management-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
