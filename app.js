@@ -83,6 +83,16 @@ async function loadAdmin(){
   try {
   const [ms,is,es,as]=await Promise.all([getDocs(collection(db,"members")),getDocs(query(collection(db,"installments"),orderBy("date","desc"))),getDocs(collection(db,"expenses")),getDocs(collection(db,"assets"))]);
   members=ms.docs.map(d=>({id:d.id,...d.data()}));
+  // Correct the two legacy member serial IDs requested by the administrator.
+  const shakhawat=members.find(m=>String(m.name||"").trim().toLowerCase().replace(/^md\\.?\\s*/,"")==="shakhawat hossain");
+  const abdus=members.find(m=>String(m.name||"").trim().toLowerCase()==="abdus samad mollah");
+  if(shakhawat&&abdus&&String(shakhawat.displayId||"").toUpperCase()==="PIN1002"&&String(abdus.displayId||"").toUpperCase()==="PIN1001"){
+    const tempId="PINTEMP"+Date.now().toString().slice(-8);
+    await updateDoc(doc(db,"members",abdus.id),{displayId:tempId});
+    await updateDoc(doc(db,"members",shakhawat.id),{displayId:"PIN1001"});
+    await updateDoc(doc(db,"members",abdus.id),{displayId:"PIN1002"});
+    shakhawat.displayId="PIN1001"; abdus.displayId="PIN1002";
+  }
   // Member access records are created securely when an admin adds a member.
   // Do not provision them during dashboard loading; legacy rules/data must not block admin reporting.
   installments=is.docs.map(d=>({id:d.id,...d.data()})); expenses=es.docs.map(d=>({id:d.id,...d.data()})); assets=as.docs.map(d=>({id:d.id,...d.data()}));
