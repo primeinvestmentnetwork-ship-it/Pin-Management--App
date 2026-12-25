@@ -90,7 +90,7 @@ async function loadAdmin(){
   const shares=members.reduce((s,m)=>s+Number(m.shares||0),0), total=installments.reduce((s,i)=>s+Number(i.amount||0),0);
   const dueRows=members.map(m=>({m,...pinDueSummary(m.shares,installments.filter(i=>i.memberId===m.id))})).filter(x=>x.overdueAmount>0);
   $("overdueTotal").textContent=money(dueRows.reduce((s,x)=>s+x.overdueAmount,0));
-  $("overdueMembersBody").innerHTML=dueRows.map(x=>`<tr><td>${esc(x.m.name)}</td><td>${x.overdueCount}</td><td>${money(x.overdueAmount)}</td><td>${x.overdue.map(v=>pinMonthName(v.monthNo)).join(", ")}</td></tr>`).join("")||'<tr><td colspan="4">এখনো কোনো বকেয়া নেই।</td></tr>';
+  $("overdueMembersBody").innerHTML=dueRows.map(x=>`<tr><td>${esc(memberCode(x.m))}</td><td>${esc(x.m.name)}</td><td>${x.overdueCount}</td><td>${money(x.overdueAmount)}</td><td>${x.overdue.map(v=>pinMonthName(v.monthNo)).join(", ")}</td></tr>`).join("")||'<tr><td colspan="4">এখনো কোনো বকেয়া নেই।</td></tr>';
   const now=new Date(), ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
   const currentInstallmentMonth=pinMonthIndex(now);
   const monthTotal=installments.filter(i=>Number(i.monthNo)===currentInstallmentMonth).reduce((s,i)=>s+Number(i.amount||0),0);
@@ -112,13 +112,13 @@ async function loadAdmin(){
 
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="expense" data-id="${x.id}">এডিট</button></td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="asset" data-id="${x.id}">এডিট</button></td></tr>`).join("");
-  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name||"")}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc(memberCode(m))}</td></tr>`).join("");
+  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(memberCode(m))}</td><td>${esc(m.name||"")}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td></tr>`).join("");
    const searchBox=$("memberSearch");
    if(searchBox && searchBox.value){const term=searchBox.value.trim().toLocaleLowerCase();$("membersBody").querySelectorAll("tr").forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(term);});}
 
-  $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
+  $("editMemberSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(memberCode(m))} · ${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   $("installMember").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
-  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${esc(i.memberName||"")}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("");
+  $("installBody").innerHTML=installments.slice(0,30).map(i=>`<tr><td>${esc(i.date||"")}</td><td>${(()=>{const m=members.find(x=>x.id===i.memberId);return m?esc(memberCode(m)+" · "+(m.name||"")):esc(i.memberName||"")})()}</td><td>${i.monthNo||""} · ${pinMonthName(Number(i.monthNo))}</td><td>${money(i.amount)}</td><td>${pinInstallmentStatus(i.monthNo)}</td><td><button class="secondary row-edit" data-kind="installment" data-id="${i.id}">এডিট</button></td></tr>`).join("");
   $("memberAccountSelect").innerHTML='<option value="">সদস্য নির্বাচন করুন</option>'+members.map(m=>`<option value="${m.id}">${esc(m.name)} (${m.shares} শেয়ার)</option>`).join("");
   renderMemberAccount();
   loadStage="সদস্যদের সারসংক্ষেপ সংরক্ষণ";
@@ -269,7 +269,7 @@ async function loadMember(){
   const q= query(collection(db,"members"),where("authUid","==",currentUser.uid)), snap=await getDocs(q);
   if(snap.empty){$("memberNameTop").textContent="সদস্য রেকর্ড পাওয়া যায়নি";$("memberNotice").textContent="পুরোনো সদস্যের তথ্য রিসেট করা হয়েছে। নতুন সদস্য হিসেবে যুক্ত হতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।";return;}
   const m={id:snap.docs[0].id,...snap.docs[0].data()};
-  $("memberNameTop").textContent=(m.name||"সদস্য")+" · "+memberCode(m);
+  $("memberNameTop").textContent=memberCode(m)+" · "+(m.name||"সদস্য");
   const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
   const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
    const paidMonths=[...new Set(list.map(item=>Number(item.monthNo)).filter(n=>n>=1&&n<=36))];
