@@ -248,11 +248,13 @@ $("saveMemberEditBtn").onclick=async()=>{
   if(name===m.name && shares===Number(m.shares) && displayId===String(m.displayId||m.id).toUpperCase()){$("editMemberMsg").textContent="কোনো পরিবর্তন করা হয়নি।";return;}
   try{
     $("saveMemberEditBtn").disabled=true;
-    const batch=writeBatch(db), memberRef=doc(db,"members",m.id), logRef=doc(collection(db,"memberEdits"));
-    batch.update(memberRef,{name,shares,displayId});
-    batch.set(logRef,{memberId:m.id,memberName:name,beforeName:m.name,afterName:name,beforeShares:Number(m.shares),afterShares:shares,beforeDisplayId:String(m.displayId||m.id),afterDisplayId:displayId,changedAt:serverTimestamp(),changedBy:currentUser.uid});
-    await batch.commit();
-    $("editMemberMsg").textContent="সদস্যের তথ্য পরিবর্তন ও ইতিহাস সংরক্ষিত হয়েছে।";
+    const memberRef=doc(db,"members",m.id);
+    await updateDoc(memberRef,{name,shares,displayId});
+    let historySaved=true;
+    try{
+      await addDoc(collection(db,"memberEdits"),{memberId:m.id,memberName:name,beforeName:m.name,afterName:name,beforeShares:Number(m.shares),afterShares:shares,beforeDisplayId:String(m.displayId||m.id),afterDisplayId:displayId,changedAt:serverTimestamp(),changedBy:currentUser.uid});
+    }catch(logError){historySaved=false;console.warn("Member updated; audit history could not be saved:",logError);}
+    $("editMemberMsg").textContent=historySaved?"সদস্যের তথ্য ও পরিবর্তনের ইতিহাস সংরক্ষিত হয়েছে।":"সদস্যের তথ্য পরিবর্তিত হয়েছে; তবে ইতিহাস সংরক্ষণে অনুমতি পাওয়া যায়নি।";
     await loadAdmin(); $("editMemberSelect").value=m.id; $("editMemberName").value=name; $("editMemberDisplayId").value=displayId; $("editMemberShares").value=shares;
   }catch(e){$("editMemberMsg").textContent="পরিবর্তন হয়নি: "+friendly(e);}
   finally{$("saveMemberEditBtn").disabled=false;}
