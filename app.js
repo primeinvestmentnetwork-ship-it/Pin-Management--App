@@ -296,7 +296,7 @@ async function loadMember(){
      const status=paid>=target?"সম্পূর্ণ":paid>0?"আংশিক":n<=dueThrough?"বকেয়া":"অপেক্ষমাণ";
      return '<tr><td>'+esc(pinMonthName(n))+'</td><td>'+money(target)+'</td><td>'+money(paid)+'</td><td>'+status+'</td></tr>';
    }).join("");
-  $("memberNotice").textContent="সদস্য আইডি: "+memberCode(m.id)+" | মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
+  $("memberNotice").textContent="সদস্য আইডি: "+memberCode(m)+" | মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
   const statsSnap=await getDoc(doc(db,"publicStats","summary"));
   if(statsSnap.exists()){
     const stats=statsSnap.data();
