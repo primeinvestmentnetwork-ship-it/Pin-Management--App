@@ -118,9 +118,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <h2>সদস্যের তথ্য সংশোধন</h2>
 <select id="editMemberSelect"><option value="">সদস্য নির্বাচন করুন</option></select>
 <input id="editMemberName" placeholder="সংশোধিত নাম">
+<input id="editMemberDisplayId" placeholder="সদস্য আইডি (যেমন PIN1001)">
 <input id="editMemberPhone" placeholder="মোবাইল নম্বর (এখানে পরিবর্তনযোগ্য নয়)" disabled>
 <input id="editMemberShares" type="number" min="2" max="5" placeholder="শেয়ার সংখ্যা (২–৫)">
-<p class="muted">নাম ও শেয়ার সংখ্যা পরিবর্তন করা যাবে। মোবাইল নম্বর পরিবর্তন করলে লগইন অ্যাকাউন্টও বদলাতে হয়, তাই সেটি আলাদা নিরাপদ সার্ভার-সাইড ব্যবস্থা ছাড়া পরিবর্তন করা হবে না।</p>
+<p class="muted">সদস্যের নাম, Member ID ও শেয়ার সংখ্যা পরিবর্তন করা যাবে। Member ID পরিবর্তন করলেও পুরোনো জমা ও লগইন সংযোগ অক্ষত থাকবে।</p>
 <button id="saveMemberEditBtn">পরিবর্তন সংরক্ষণ করুন</button>
 <div id="editMemberMsg" class="muted"></div>
 </div>
@@ -189,5 +190,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 <footer class="muted" style="text-align:center;padding:20px">PIN Management · প্রথম সংস্করণ · তথ্য যাচাই করে এন্ট্রি করুন</footer>
 </main>
-<script type="module" src="app.js?v=39"></script>
+<script type="module" src="app.js?v=40"></script>
 </body></html>
