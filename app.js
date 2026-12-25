@@ -112,7 +112,7 @@ async function loadAdmin(){
 
   $("expenseBody").innerHTML=expenses.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.category||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="expense" data-id="${x.id}">এডিট</button></td></tr>`).join("");
   $("assetBody").innerHTML=assets.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<tr><td>${esc(x.date||"")}</td><td>${esc(x.name||"")}</td><td>${esc(x.note||"")}</td><td>${money(x.amount)}</td><td><button class="secondary row-edit" data-kind="asset" data-id="${x.id}">এডিট</button></td></tr>`).join("");
-  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(memberCode(m.id))}</td><td>${esc(m.name)}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td></tr>`).join("");
+  $("membersBody").innerHTML=members.map(m=>`<tr><td>${esc(m.name||"")}</td><td>${esc(m.phone||"")}</td><td>${m.shares||0}</td><td>${esc(memberCode(m.id))}</td></tr>`).join("");
    const searchBox=$("memberSearch");
    if(searchBox && searchBox.value){const term=searchBox.value.trim().toLocaleLowerCase();$("membersBody").querySelectorAll("tr").forEach(row=>{row.hidden=!row.textContent.toLocaleLowerCase().includes(term);});}
 
