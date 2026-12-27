@@ -276,54 +276,85 @@ $("addInstallBtn").onclick=async()=>{
   catch(e){$("installMsg").textContent="সংরক্ষণ হয়নি: "+friendly(e);}
 };
 async function loadMember(){
-  const q= query(collection(db,"members"),where("authUid","==",currentUser.uid)), snap=await getDocs(q);
-  if(snap.empty){$("memberNameTop").textContent="সদস্য রেকর্ড পাওয়া যায়নি";$("memberNotice").textContent="পুরোনো সদস্যের তথ্য রিসেট করা হয়েছে। নতুন সদস্য হিসেবে যুক্ত হতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।";return;}
-  const m={id:snap.docs[0].id,...snap.docs[0].data()};
-  $("memberNameTop").textContent=memberCode(m)+" · "+(m.name||"সদস্য");
-  const is=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
-  const list=is.docs.map(d=>d.data()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-   const paidMonths=[...new Set(list.map(item=>Number(item.monthNo)).filter(n=>n>=1&&n<=36))];
-   $("myInstallmentCount").textContent=paidMonths.length;
-   $("myTotalDeposited").textContent=money(list.reduce((sum,item)=>sum+Number(item.amount||0),0));
-   $("memberInstallmentBody").innerHTML=list.length?list.map(item=>'<tr><td>'+esc(pinMonthName(Number(item.monthNo)))+'</td><td>'+esc(item.date||"—")+'</td><td>'+money(item.amount)+'</td></tr>').join(""):'<tr><td colspan="3">এখনো কোনো কিস্তি জমা পাওয়া যায়নি।</td></tr>';
-  const currentMonth=`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
-  const myAdvance=list.filter(i=>Number(i.monthNo)>pinMonthIndex()).reduce((s,i)=>s+Number(i.amount||0),0);
-  const myDue=pinDueSummary(m.shares,list);
-  $("myOverdue").textContent=money(myDue.overdueAmount);
-  $("myOverdueCount").textContent=myDue.overdueCount;
-  $("myShares").textContent=m.shares||0;
-   const personalTarget=Number(m.shares||0)*36000;
-   const personalPaid=list.reduce((sum,item)=>sum+Number(item.amount||0),0);
-   $("myAdvanceTotal").textContent=money(myAdvance);
-   $("myRemainingCommitment").textContent=money(Math.max(0,personalTarget-personalPaid));
-   $("myLastPayment").textContent=list[0]?.date||"—";
-   const progress=personalTarget?Math.min(100,personalPaid/personalTarget*100):0;
-   $("myProgressBar").style.width=progress.toFixed(1)+"%";
-   $("myProgressText").textContent=progress.toFixed(1)+"% সম্পন্ন · "+money(personalPaid)+" / "+money(personalTarget);
-   const monthPaid=new Map();
-   list.forEach(item=>{const n=Number(item.monthNo);if(n>=1&&n<=36)monthPaid.set(n,(monthPaid.get(n)||0)+Number(item.amount||0));});
-   $("myMonthlyStatusBody").innerHTML=Array.from({length:36},(_,idx)=>{
-     const n=idx+1,paid=monthPaid.get(n)||0,target=Number(m.shares||0)*1000;
-     const dueThrough=Math.min(36,Math.max(0,pinMonthIndex()-(new Date().getDate()<=10?1:0)));
-     const status=paid>=target?"সম্পূর্ণ":paid>0?"আংশিক":n<=dueThrough?"বকেয়া":"অপেক্ষমাণ";
-     return '<tr><td>'+esc(pinMonthName(n))+'</td><td>'+money(target)+'</td><td>'+money(paid)+'</td><td>'+status+'</td></tr>';
-   }).join("");
-  $("memberNotice").textContent="সদস্য আইডি: "+memberCode(m)+" | মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
-  const statsSnap=await getDoc(doc(db,"publicStats","summary"));
-  if(statsSnap.exists()){
-    const stats=statsSnap.data();
-    $("globalMemberCount").textContent=stats.memberCount??"—";
-    $("globalShareCount").textContent=(stats.shareCount??"—")+" / 100";
-    $("globalCollected").textContent=money(stats.totalCollected);
-     $("globalMonthly").textContent=money(stats.monthlyCollected);
-     $("globalRemainingShares").textContent=Math.max(0,100-Number(stats.shareCount||0));
-     $("globalProgress").textContent=Math.min(100,Math.round(Number(stats.shareCount||0)))+"%";
-    $("globalExpenses").textContent=money(stats.totalExpenses);
-    $("globalAssets").textContent=money(stats.totalAssets);
-    $("globalFund").textContent=money(stats.remainingFund);
-    $("globalUpdated").textContent=stats.updatedAt?.toDate?("সর্বশেষ হালনাগাদ: "+stats.updatedAt.toDate().toLocaleString("bn-BD")):"সারসংক্ষেপ প্রস্তুত";
-  }else{
-    $("globalUpdated").textContent="অ্যাডমিন প্রথমবার ড্যাশবোর্ড খুললে সম্মিলিত হিসাব তৈরি হবে।";
+  const nameEl=$("memberNameTop"), noticeEl=$("memberNotice"), rowsEl=$("memberInstallmentBody"), statusEl=$("myMonthlyStatusBody");
+  if(nameEl)nameEl.textContent="তথ্য লোড হচ্ছে...";
+  if(noticeEl)noticeEl.textContent="আপনার সদস্য তথ্য যাচাই করা হচ্ছে...";
+  try{
+    // Prefer the per-user access map; direct document reads work with owner-scoped Firestore rules.
+    let m=null;
+    const accessSnap=await getDoc(doc(db,"memberAccess",currentUser.uid));
+    if(accessSnap.exists()){
+      const access=accessSnap.data();
+      if(access.memberId){
+        const memberSnap=await getDoc(doc(db,"members",String(access.memberId)));
+        if(memberSnap.exists())m={id:memberSnap.id,...memberSnap.data()};
+      }
+    }
+    // Backward compatibility for legacy accounts without a memberAccess document.
+    if(!m){
+      const memberQuery=await getDocs(query(collection(db,"members"),where("authUid","==",currentUser.uid)));
+      if(!memberQuery.empty)m={id:memberQuery.docs[0].id,...memberQuery.docs[0].data()};
+    }
+    if(!m){
+      nameEl.textContent="সদস্য রেকর্ড পাওয়া যায়নি";
+      noticeEl.textContent="এই লগইনটির সঙ্গে সদস্যের রেকর্ড যুক্ত নেই। অ্যাডমিনকে Member ID ও লগইন সংযোগ যাচাই করতে বলুন।";
+      rowsEl.innerHTML='<tr><td colspan="3">সদস্য রেকর্ড পাওয়া যায়নি।</td></tr>';
+      statusEl.innerHTML='<tr><td colspan="4">সদস্য রেকর্ড পাওয়া যায়নি।</td></tr>';
+      return;
+    }
+    const installmentSnap=await getDocs(query(collection(db,"installments"),where("memberUid","==",currentUser.uid)));
+    const list=installmentSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    nameEl.textContent=memberCode(m)+" · "+(m.name||"সদস্য");
+    const paidMonths=[...new Set(list.map(item=>Number(item.monthNo)).filter(n=>n>=1&&n<=36))];
+    $("myInstallmentCount").textContent=paidMonths.length;
+    const totalPaid=list.reduce((sum,item)=>sum+Number(item.amount||0),0);
+    $("myTotalDeposited").textContent=money(totalPaid);
+    rowsEl.innerHTML=list.length?list.map(item=>'<tr><td>'+esc(pinMonthName(Number(item.monthNo)))+'</td><td>'+esc(item.date||"—")+'</td><td>'+money(item.amount)+'</td></tr>').join(""):'<tr><td colspan="3">এখনো কোনো কিস্তি জমা পাওয়া যায়নি।</td></tr>';
+    const myAdvance=list.filter(i=>Number(i.monthNo)>pinMonthIndex()).reduce((s,i)=>s+Number(i.amount||0),0);
+    const myDue=pinDueSummary(m.shares,list);
+    $("myOverdue").textContent=money(myDue.overdueAmount);
+    $("myOverdueCount").textContent=myDue.overdueCount;
+    $("myShares").textContent=m.shares||0;
+    const personalTarget=Number(m.shares||0)*36000;
+    $("myAdvanceTotal").textContent=money(myAdvance);
+    $("myRemainingCommitment").textContent=money(Math.max(0,personalTarget-totalPaid));
+    $("myLastPayment").textContent=list[0]?.date||"—";
+    const progress=personalTarget?Math.min(100,totalPaid/personalTarget*100):0;
+    $("myProgressBar").style.width=progress.toFixed(1)+"%";
+    $("myProgressText").textContent=progress.toFixed(1)+"% সম্পন্ন · "+money(totalPaid)+" / "+money(personalTarget);
+    const monthPaid=new Map();
+    list.forEach(item=>{const n=Number(item.monthNo);if(n>=1&&n<=36)monthPaid.set(n,(monthPaid.get(n)||0)+Number(item.amount||0));});
+    const dueThrough=Math.min(36,Math.max(0,pinMonthIndex()-(new Date().getDate()<=10?1:0)));
+    $("myMonthlyStatusBody").innerHTML=Array.from({length:36},(_,idx)=>{
+      const n=idx+1,paid=monthPaid.get(n)||0,target=Number(m.shares||0)*1000;
+      const status=paid>=target?"সম্পূর্ণ":paid>0?"আংশিক":n<=dueThrough?"বকেয়া":"অপেক্ষমাণ";
+      return '<tr><td>'+esc(pinMonthName(n))+'</td><td>'+money(target)+'</td><td>'+money(paid)+'</td><td>'+status+'</td></tr>';
+    }).join("");
+    noticeEl.textContent="সদস্য আইডি: "+memberCode(m)+" | মোবাইল: "+(m.phone||"—")+" | আপনার ব্যক্তিগত জমার হিসাব নিচে দেখানো হয়েছে।";
+    // Public summary is optional; a rules denial here must not block the personal dashboard.
+    try{
+      const statsSnap=await getDoc(doc(db,"publicStats","summary"));
+      if(statsSnap.exists()){
+        const stats=statsSnap.data();
+        $("globalMemberCount").textContent=stats.memberCount??"—";
+        $("globalShareCount").textContent=(stats.shareCount??"—")+" / 100";
+        $("globalCollected").textContent=money(stats.totalCollected);
+        $("globalMonthly").textContent=money(stats.monthlyCollected);
+        $("globalRemainingShares").textContent=Math.max(0,100-Number(stats.shareCount||0));
+        $("globalProgress").textContent=Math.min(100,Math.round(Number(stats.shareCount||0)))+"%";
+        $("globalExpenses").textContent=money(stats.totalExpenses);
+        $("globalAssets").textContent=money(stats.totalAssets);
+        $("globalFund").textContent=money(stats.remainingFund);
+        $("globalUpdated").textContent=stats.updatedAt?.toDate?("সর্বশেষ হালনাগাদ: "+stats.updatedAt.toDate().toLocaleString("bn-BD")):"সারসংক্ষেপ প্রস্তুত";
+      }else $("globalUpdated").textContent="সম্মিলিত হিসাব এখনো প্রস্তুত হয়নি।";
+    }catch(statsError){$("globalUpdated").textContent="সম্মিলিত হিসাব আপাতত দেখা যাচ্ছে না; ব্যক্তিগত হিসাব ঠিক আছে।";}
+  }catch(e){
+    console.error("PIN member dashboard load failed:",e);
+    const detail=e?.code==="permission-denied"?"Firebase Rules সদস্যের তথ্য পড়তে অনুমতি দিচ্ছে না।":(e?.code||"সংযোগ/ডেটা সমস্যা");
+    nameEl.textContent="তথ্য লোড করা যায়নি";
+    noticeEl.textContent=detail+" — "+friendly(e)+"। অ্যাডমিনকে Firebase memberAccess ও সদস্যের অনুমতি যাচাই করতে হবে।";
+    rowsEl.innerHTML='<tr><td colspan="3">তথ্য লোড হয়নি। আবার Refresh করুন।</td></tr>';
+    statusEl.innerHTML='<tr><td colspan="4">তথ্য লোড হয়নি।</td></tr>';
   }
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
